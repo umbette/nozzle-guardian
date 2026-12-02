@@ -48,6 +48,13 @@ input_number:
     step: 1
     mode: box
 
+  epson_last_counter_total:
+    name: "Epson - Ultimo Contatore Totale"
+    min: 0
+    max: 1000000
+    step: 1
+    mode: box
+
 rest_command:
   epson_purge_cmy:
     url: "http://127.0.0.1:8086/purge/cmy"
@@ -90,8 +97,13 @@ template:
 
       - name: "Epson Pagine Colori"
         unique_id: epson_guardian_color_pages
-        state: "{{ state_attr('sensor.epson_guardian_status', 'color_pages') | default(0, true) | int }}"
+        state: "{{ state_attr('sensor.epson_guardian_status', 'color_pages') | default(0, true) | int(0) }}"
         icon: mdi:palette-outline
+
+      - name: "Epson Pagine Totali"
+        unique_id: epson_guardian_total_pages
+        state: "{{ state_attr('sensor.epson_guardian_status', 'total_pages') | default(0, true) | int(0) }}"
+        icon: mdi:file-document-multiple-outline
 
       - name: "Giorni da Ultima Stampa B/N"
         unique_id: epson_days_since_bw
@@ -300,6 +312,8 @@ automation:
         entity_id: sensor.epson_pagine_b_n
       - platform: state
         entity_id: sensor.epson_pagine_colori
+      - platform: state
+        entity_id: sensor.epson_pagine_totali
     condition:
       - condition: template
         value_template: "{{ trigger.from_state is not none and trigger.to_state is not none }}"
@@ -308,7 +322,7 @@ automation:
           # B/W Counter Increased
           - conditions:
               - condition: template
-                value_template: "{{ (states('sensor.epson_pagine_b_n') | int) > (states('input_number.epson_last_counter_bw') | int) }}"
+                value_template: "{{ (states('sensor.epson_pagine_b_n') | int(0)) > (states('input_number.epson_last_counter_bw') | int(0)) }}"
             sequence:
               - action: input_datetime.set_datetime
                 target:
@@ -319,13 +333,13 @@ automation:
                 target:
                   entity_id: input_number.epson_last_counter_bw
                 data:
-                  value: "{{ states('sensor.epson_pagine_b_n') | int }}"
+                  value: "{{ states('sensor.epson_pagine_b_n') | int(0) }}"
 
       - choose:
           # Color Counter Increased
           - conditions:
               - condition: template
-                value_template: "{{ (states('sensor.epson_pagine_colori') | int) > (states('input_number.epson_last_counter_color') | int) }}"
+                value_template: "{{ (states('sensor.epson_pagine_colori') | int(0)) > (states('input_number.epson_last_counter_color') | int(0)) }}"
             sequence:
               - action: input_datetime.set_datetime
                 target:
@@ -336,7 +350,35 @@ automation:
                 target:
                   entity_id: input_number.epson_last_counter_color
                 data:
-                  value: "{{ states('sensor.epson_pagine_colori') | int }}"
+                  value: "{{ states('sensor.epson_pagine_colori') | int(0) }}"
+
+      - choose:
+          # Total Counter Increased (fallback for printers exposing only total_pages, e.g. Epson ET-2810)
+          - conditions:
+              - condition: template
+                value_template: "{{ (states('sensor.epson_pagine_totali') | int(0)) > (states('input_number.epson_last_counter_total') | int(0)) }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.epson_last_counter_total
+                data:
+                  value: "{{ states('sensor.epson_pagine_totali') | int(0) }}"
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ state_attr('sensor.epson_guardian_status', 'monochrome_pages') is none
+                         and state_attr('sensor.epson_guardian_status', 'color_pages') is none }}
+                then:
+                  - action: input_datetime.set_datetime
+                    target:
+                      entity_id: input_datetime.epson_last_print_bw
+                    data:
+                      timestamp: "{{ as_timestamp(now()) }}"
+                  - action: input_datetime.set_datetime
+                    target:
+                      entity_id: input_datetime.epson_last_print_color
+                    data:
+                      timestamp: "{{ as_timestamp(now()) }}"
 
   # --------------------------------------------------------------------------
   # 2. Daily Health Check (10:30 AM) & Actionable Mobile Push Notification

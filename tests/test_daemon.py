@@ -227,3 +227,58 @@ def test_fail_closed_api_key_generation(tmp_path, monkeypatch):
     assert len(settings.api_key) == 64  # 32 bytes hex
     assert (tmp_path / "api_key.secret").exists()
     assert (tmp_path / "api_key.secret").read_text(encoding="utf-8").strip() == settings.api_key
+
+
+def test_record_status_observation_updates_total_only_activity(daemon_instance):
+    """When only total_pages increases (e.g. Epson ET-2810), observation refreshes mono/color/total timestamps."""
+    old_time = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    state = daemon_instance.load_state()
+    state["last_total_pages"] = 2697
+    state["last_total_activity"] = old_time
+    state["last_mono_activity"] = old_time
+    state["last_color_activity"] = old_time
+    daemon_instance.save_state(state)
+
+    status = PrinterStatus(
+        online=True,
+        monochrome_pages=None,
+        color_pages=None,
+        total_pages=2699,
+        state="idle",
+        make_and_model="EPSON ET-2810 Series",
+    )
+    daemon_instance.record_status_observation(status)
+
+    updated = daemon_instance.load_state()
+    assert updated["last_total_pages"] == 2699
+    assert updated["total_channel_supported"] is True
+    assert updated["last_total_activity"] != old_time
+    assert updated["last_mono_activity"] != old_time
+    assert updated["last_color_activity"] != old_time
+
+
+def test_record_status_observation_preserves_dormant_color_when_split_counters_supported(daemon_instance):
+    """When split mono/color counters exist, a B/W-only print must not reset color inactivity."""
+    old_time = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    state = daemon_instance.load_state()
+    state["last_mono_pages"] = 100
+    state["last_color_pages"] = 50
+    state["last_total_pages"] = 150
+    state["last_mono_activity"] = old_time
+    state["last_color_activity"] = old_time
+    state["last_total_activity"] = old_time
+    daemon_instance.save_state(state)
+
+    status = PrinterStatus(
+        online=True,
+        monochrome_pages=101,
+        color_pages=50,
+        total_pages=151,
+        state="idle",
+    )
+    daemon_instance.record_status_observation(status)
+
+    updated = daemon_instance.load_state()
+    assert updated["last_mono_pages"] == 101
+    assert updated["last_mono_activity"] != old_time
+    assert updated["last_color_activity"] == old_time

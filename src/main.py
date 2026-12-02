@@ -157,6 +157,7 @@ async def get_printer_status(request: Request, x_api_key: Optional[str] = Header
     _verify_api_key(x_api_key, request)
     client = daemon.printer_client if daemon.printer_client.host else printer_client
     status = await client.get_status()
+    daemon.record_status_observation(status)
     return status
 
 

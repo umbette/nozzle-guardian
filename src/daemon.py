@@ -13,7 +13,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from .config import settings
 from .generator import PatternGenerator
@@ -283,6 +283,76 @@ class NozzleGuardianDaemon:
             "doc_format": used_format,
         }
 
+    def _apply_status_metadata(self, state: Dict[str, Any], status: PrinterStatus) -> None:
+        state["last_model"] = status.make_and_model
+        state["printer_kind"] = status.printer_kind
+        state["head_technology"] = status.head_technology
+        state["tank_count"] = getattr(status, "tank_count", 4)
+        if state.get("ink_profile", "auto") == "auto":
+            state["detected_ink_profile"] = getattr(status, "ink_profile", "cmyk")
+
+    def _sync_telemetry_state(
+        self,
+        state: Dict[str, Any],
+        status: PrinterStatus,
+        now: Optional[datetime] = None,
+    ) -> Tuple[bool, bool, bool, bool, bool, bool, bool]:
+        """Updates channel counters/timestamps in state from a live PrinterStatus."""
+        now_dt = now or datetime.now(timezone.utc)
+        snapshot = json.dumps(state, sort_keys=True)
+        threshold = timedelta(days=int(state.get("inactivity_threshold_days", self.default_inactivity_days)))
+
+        self._apply_status_metadata(state, status)
+
+        mono_supported = status.monochrome_pages is not None
+        color_supported = status.color_pages is not None
+        total_only_supported = status.total_pages is not None and not mono_supported and not color_supported
+        state["mono_channel_supported"] = mono_supported
+        state["color_channel_supported"] = color_supported
+        state["total_channel_supported"] = status.total_pages is not None
+
+        mono_dormant = False
+        if mono_supported:
+            prev_mono = state.get("last_mono_pages")
+            if prev_mono is None or status.monochrome_pages != prev_mono:
+                state["last_mono_activity"] = now_dt.isoformat()
+            state["last_mono_pages"] = status.monochrome_pages
+            last_mono_dt = datetime.fromisoformat(state.get("last_mono_activity", now_dt.isoformat()))
+            mono_dormant = (now_dt - last_mono_dt) >= threshold
+
+        color_dormant = False
+        if color_supported:
+            prev_color = state.get("last_color_pages")
+            if prev_color is None or status.color_pages != prev_color:
+                state["last_color_activity"] = now_dt.isoformat()
+            state["last_color_pages"] = status.color_pages
+            last_color_dt = datetime.fromisoformat(state.get("last_color_activity", now_dt.isoformat()))
+            color_dormant = (now_dt - last_color_dt) >= threshold
+
+        total_dormant = False
+        if status.total_pages is not None:
+            prev_total = state.get("last_total_pages")
+            if prev_total is None or status.total_pages != prev_total:
+                state["last_total_activity"] = now_dt.isoformat()
+                if total_only_supported:
+                    state["last_mono_activity"] = now_dt.isoformat()
+                    state["last_color_activity"] = now_dt.isoformat()
+            state["last_total_pages"] = status.total_pages
+            last_total_dt = datetime.fromisoformat(state.get("last_total_activity", now_dt.isoformat()))
+            total_dormant = (now_dt - last_total_dt) >= threshold
+
+        changed = json.dumps(state, sort_keys=True) != snapshot
+        return changed, mono_dormant, color_dormant, total_dormant, mono_supported, color_supported, total_only_supported
+
+    def record_status_observation(self, status: PrinterStatus) -> None:
+        """Persists page counter and activity updates observed during /status polls."""
+        if not status.online or status.state == "unknown":
+            return
+        state = self.load_state()
+        changed, *_ = self._sync_telemetry_state(state, status)
+        if changed:
+            self.save_state(state)
+
     async def evaluate_channels(self) -> Dict[str, Any]:
         """Polls printer status, tracks Mono vs Color dormancy, and runs opt-in purges safely."""
         if not self.printer_client.host:
@@ -293,12 +363,7 @@ class NozzleGuardianDaemon:
             return {"checked": False, "skipped_reason": "offline", "actions": []}
 
         state = self.load_state()
-        state["last_model"] = status.make_and_model
-        state["printer_kind"] = status.printer_kind
-        state["head_technology"] = status.head_technology
-        state["tank_count"] = getattr(status, "tank_count", 4)
-        if state.get("ink_profile", "auto") == "auto":
-            state["detected_ink_profile"] = getattr(status, "ink_profile", "cmyk")
+        self._apply_status_metadata(state, status)
 
         if status.printer_kind == "laser":
             self.save_state(state)
@@ -315,43 +380,9 @@ class NozzleGuardianDaemon:
             return {"checked": True, "printer_kind": status.printer_kind, "skipped_reason": "media_empty", "actions": []}
 
         now = datetime.now(timezone.utc)
-        threshold = timedelta(days=int(state.get("inactivity_threshold_days", self.default_inactivity_days)))
-
-        mono_supported = status.monochrome_pages is not None
-        color_supported = status.color_pages is not None
-        total_only_supported = status.total_pages is not None and not mono_supported and not color_supported
-        state["mono_channel_supported"] = mono_supported
-        state["color_channel_supported"] = color_supported
-        state["total_channel_supported"] = status.total_pages is not None
-
-        mono_dormant = False
-        if mono_supported:
-            prev_mono = state.get("last_mono_pages")
-            if prev_mono is None or status.monochrome_pages != prev_mono:
-                state["last_mono_activity"] = now.isoformat()
-            state["last_mono_pages"] = status.monochrome_pages
-            last_mono_dt = datetime.fromisoformat(state.get("last_mono_activity", now.isoformat()))
-            mono_dormant = (now - last_mono_dt) >= threshold
-
-        color_dormant = False
-        if color_supported:
-            prev_color = state.get("last_color_pages")
-            if prev_color is None or status.color_pages != prev_color:
-                state["last_color_activity"] = now.isoformat()
-            state["last_color_pages"] = status.color_pages
-            last_color_dt = datetime.fromisoformat(state.get("last_color_activity", now.isoformat()))
-            color_dormant = (now - last_color_dt) >= threshold
-
-        total_dormant = False
-        if total_only_supported:
-            prev_total = state.get("last_total_pages")
-            if prev_total is None or status.total_pages != prev_total:
-                state["last_total_activity"] = now.isoformat()
-                state["last_mono_activity"] = now.isoformat()
-                state["last_color_activity"] = now.isoformat()
-            state["last_total_pages"] = status.total_pages
-            last_total_dt = datetime.fromisoformat(state.get("last_total_activity", now.isoformat()))
-            total_dormant = (now - last_total_dt) >= threshold
+        _, mono_dormant, color_dormant, total_dormant, mono_supported, color_supported, total_only_supported = (
+            self._sync_telemetry_state(state, status, now=now)
+        )
 
         if not state.get("auto_purge_enabled", False) or (not mono_supported and not color_supported and not total_only_supported):
             self.save_state(state)
