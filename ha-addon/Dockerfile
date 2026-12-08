@@ -24,7 +24,10 @@ RUN apk add --no-cache \
     libwebp-dev
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Plain uvicorn: the [standard] extras pull watchfiles (Rust), which has no
+# armv7/musl wheel, and are only needed for --reload during development.
+RUN sed -i 's/uvicorn\[standard\]/uvicorn/' requirements.txt && \
+    pip install --no-cache-dir -r requirements.txt
 
 COPY src/ /app/src/
 COPY config.example.yaml /app/config.example.yaml
