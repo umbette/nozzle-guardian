@@ -30,7 +30,7 @@ jobs:
 
       - name: Lint with ruff
         run: |
-          ruff check src tests --select F
+          ruff check src tests --select F,E9,B --ignore B008
 
       - name: Run unit tests
         run: |

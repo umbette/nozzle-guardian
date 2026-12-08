@@ -6,16 +6,30 @@ plugins {
 
 android {
     namespace = "com.umbette.nozzleguardian"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.umbette.nozzleguardian"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 10
-        versionName = "1.5.5"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing: provide the upload keystore via env (CI secrets) for Play Console.
+    // Without it, release builds fall back to the debug key (sideload/testing only).
+    val releaseKeystore = System.getenv("NG_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("NG_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NG_KEY_ALIAS")
+                keyPassword = System.getenv("NG_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -26,8 +40,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Unsigned release AAB/APK by default unless keystore secrets are configured in CI.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 

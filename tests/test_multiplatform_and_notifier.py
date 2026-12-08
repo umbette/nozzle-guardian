@@ -140,3 +140,22 @@ def test_mobile_shortcuts_and_check_endpoint(tmp_path):
     assert "./status" in ui_resp.text
     assert "./check?force=true" in ui_resp.text
     assert "fetch('/status" not in ui_resp.text
+
+
+def test_dashboard_does_not_leak_api_key_to_lan_clients(monkeypatch):
+    from src.main import settings as live_settings
+
+    monkeypatch.setattr(live_settings, "allow_unauthenticated", False)
+    monkeypatch.setattr(live_settings, "api_key", "a" * 64)
+
+    lan_client = TestClient(app, client=("192.168.1.50", 50000))
+    page = lan_client.get("/").text
+    assert "a" * 64 not in page
+    assert lan_client.get("/status").status_code == 401
+
+    local_client = TestClient(app, client=("127.0.0.1", 50000))
+    assert "a" * 64 in local_client.get("/").text
+
+    ingress_client = TestClient(app, client=("172.30.32.2", 50000))
+    resp = ingress_client.get("/", headers={"X-Ingress-Path": "/api/hassio_ingress/x"})
+    assert "a" * 64 in resp.text

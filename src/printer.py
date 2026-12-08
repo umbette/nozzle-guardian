@@ -481,7 +481,7 @@ class UniversalPrinterClient:
                     pass
                 self._ews_hit = None  # non va piu': ricerca completa
             for scheme in schemes:
-                async def _fetch_ews(endpoint: str) -> Optional[PrinterStatus]:
+                async def _fetch_ews(endpoint: str, scheme: str = scheme) -> Optional[PrinterStatus]:
                     url = f"{scheme}://{host_target}{endpoint}"
                     async with sem:
                         try:
@@ -495,7 +495,7 @@ class UniversalPrinterClient:
                     return None
 
                 results = await asyncio.gather(*(_fetch_ews(ep) for ep in VENDOR_EWS_ENDPOINTS), return_exceptions=True)
-                for ep, res in zip(VENDOR_EWS_ENDPOINTS, results):
+                for ep, res in zip(VENDOR_EWS_ENDPOINTS, results, strict=True):
                     if isinstance(res, PrinterStatus) and res.online:
                         self._ews_hit = (scheme, ep)
                         return res

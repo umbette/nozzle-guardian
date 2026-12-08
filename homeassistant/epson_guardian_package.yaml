@@ -1,6 +1,7 @@
 # ==============================================================================
 # Home Assistant Package: Epson Nozzle Guardian
 # Place in: /config/packages/epson_guardian_package.yaml
+# Requires in secrets.yaml: epson_guardian_api_key: "<content of data/api_key.secret>"
 # Ensure 'packages: !include_dir_named packages' is present in configuration.yaml
 # ==============================================================================
 
@@ -61,38 +62,43 @@ rest_command:
     method: "POST"
     headers:
       Content-Type: "application/json"
+      X-API-Key: !secret epson_guardian_api_key
 
   epson_purge_k:
     url: "http://127.0.0.1:8086/purge/k"
     method: "POST"
     headers:
       Content-Type: "application/json"
+      X-API-Key: !secret epson_guardian_api_key
 
   epson_purge_cmyk:
     url: "http://127.0.0.1:8086/purge/cmyk"
     method: "POST"
     headers:
       Content-Type: "application/json"
+      X-API-Key: !secret epson_guardian_api_key
 
 sensor:
   - platform: rest
     name: "Epson Guardian Status"
     resource: "http://127.0.0.1:8086/status"
     scan_interval: 300 # Polls every 5 minutes
-    timeout: 8
+    timeout: 15
+    headers:
+      X-API-Key: !secret epson_guardian_api_key
     json_attributes:
       - online
       - monochrome_pages
       - color_pages
       - total_pages
       - state
-    value_template: "{{ value_json.state if value_json.online else 'offline' }}"
+    value_template: "{{ value_json.get('state', 'offline') if value_json is mapping and value_json.get('online') else 'offline' }}"
 
 template:
   - sensor:
       - name: "Epson Pagine B/N"
         unique_id: epson_guardian_mono_pages
-        state: "{{ state_attr('sensor.epson_guardian_status', 'monochrome_pages') | default(0, true) | int }}"
+        state: "{{ state_attr('sensor.epson_guardian_status', 'monochrome_pages') | default(0, true) | int(0) }}"
         icon: mdi:counter
 
       - name: "Epson Pagine Colori"

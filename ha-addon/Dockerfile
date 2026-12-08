@@ -1,5 +1,13 @@
+# Build context must be the repository root (see .github/workflows/build-ha-addon.yml):
+#   docker build -f ha-addon/Dockerfile --build-arg BUILD_FROM=... .
 ARG BUILD_FROM
 FROM ${BUILD_FROM}
+
+ARG BUILD_ARCH
+ARG BUILD_VERSION
+LABEL io.hass.type="addon" \
+      io.hass.arch="${BUILD_ARCH}" \
+      io.hass.version="${BUILD_VERSION}"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

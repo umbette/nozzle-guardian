@@ -1,56 +1,39 @@
-name: Automated Release & Tagging
+name: Release
+
+# Release flow: bump the version in src/__init__.py (single source of truth,
+# mirrored in ha-addon/config.yaml, CITATION.cff and android versionName),
+# then push a tag `vX.Y.Z`. This workflow validates the versions and creates
+# the GitHub Release; the build workflows attach their artifacts to it.
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
-      - 'Dockerfile'
-      - 'requirements.txt'
+    tags: ['v*.*.*']
 
 permissions:
   contents: write
 
 jobs:
-  auto_release:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Calculate Next Version Tag
-        id: versioning
+      - name: Verify versions match the tag
         run: |
-          git fetch --tags
-          LATEST_TAG=$(git describe --tags $(git rev-list --tags --max-count=1) 2>/dev/null || echo "v1.0.0")
-          echo "Current tag: $LATEST_TAG"
-          
-          # Strip 'v' prefix
-          VERSION=${LATEST_TAG#v}
-          MAJOR=$(echo $VERSION | cut -d. -f1)
-          MINOR=$(echo $VERSION | cut -d. -f2)
-          PATCH=$(echo $VERSION | cut -d. -f3)
-          
-          # Default fallback
-          MAJOR=${MAJOR:-1}
-          MINOR=${MINOR:-0}
-          PATCH=${PATCH:-0}
-          
-          NEW_PATCH=$((PATCH + 1))
-          NEW_TAG="v${MAJOR}.${MINOR}.${NEW_PATCH}"
-          echo "New tag: $NEW_TAG"
-          echo "tag=$NEW_TAG" >> $GITHUB_OUTPUT
+          TAG="${GITHUB_REF_NAME#v}"
+          PY=$(grep -E '^__version__' src/__init__.py | cut -d'"' -f2)
+          ADDON=$(grep -E '^version:' ha-addon/config.yaml | cut -d'"' -f2)
+          CFF=$(grep -E '^version:' CITATION.cff | cut -d'"' -f2)
+          ANDROID=$(grep -E 'versionName' android/app/build.gradle.kts | cut -d'"' -f2)
+          echo "tag=$TAG python=$PY addon=$ADDON citation=$CFF android=$ANDROID"
+          for v in "$PY" "$ADDON" "$CFF" "$ANDROID"; do
+            [ "$v" = "$TAG" ] || { echo "::error::Version mismatch: $v != $TAG"; exit 1; }
+          done
 
-      - name: Create Release
+      - name: Create GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ steps.versioning.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG_NAME" \
-            --title "Release $TAG_NAME" \
-            --generate-notes \
-            --latest
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" \
+              --title "Nozzle Guardian $GITHUB_REF_NAME" --generate-notes --verify-tag --latest

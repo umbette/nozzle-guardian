@@ -3,8 +3,10 @@
 ## 1. Build Artifacts & Signing
 1. **Binary**: Download `NozzleGuardian-Android-PlayStore.aab` from the latest GitHub Release or GitHub Actions artifact (`Build Android App (APK & AAB)`).
 2. **Play App Signing**:
-   - Currently `android/app/build.gradle.kts` signs release bundles with the debug config unless an upload keystore is provided. **Before uploading to Production on Google Play Console**, configure a dedicated release upload keystore (`upload-keystore.jks`) in GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`) and opt in to **Play App Signing** in Google Play Console.
-3. **Current Version**: `versionCode = 4`, `versionName = "1.4.0"`, `minSdk = 26`, `targetSdk = 35`.
+   - `android/app/build.gradle.kts` reads the upload keystore from env (`NG_KEYSTORE_PATH`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`). Without it, release bundles fall back to the debug key and **Play Console rejects them**.
+   - Create the upload key once (`keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`), keep it outside the repo (backup in Vaultwarden), then add GitHub Secrets: `NG_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`. The Android workflow decodes it automatically.
+   - Opt in to **Play App Signing** when creating the app in Play Console.
+3. **Current Version**: `versionCode = 11`, `versionName = "1.6.0"`, `minSdk = 26`, `targetSdk = 36`.
 
 ---
 

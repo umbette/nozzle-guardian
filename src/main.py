@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Header, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from . import __version__
 from .config import get_app_assets_dir, get_app_data_dir, settings
 from .generator import PatternGenerator
 from .ipp import discover_printers
@@ -69,7 +70,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Nozzle Guardian",
     description="Proactive anti-clogging, diagnostic inspection, and surgical single-nozzle purge daemon",
-    version="1.2.0",
+    version=__version__,
     lifespan=lifespan
 )
 
@@ -124,16 +125,26 @@ class SurgicalPurgeRequest(BaseModel):
     bursts: int = Field(default=5, ge=1, le=9, description="Number of acoustic micro-burst lines (1-9)")
 
 
+_LOOPBACK_HOSTS = ("127.0.0.1", "::1")
+
+
+def _is_ha_ingress(request: Request) -> bool:
+    client_ip = (request.client.host if request.client else "") or ""
+    return bool(request.headers.get("X-Ingress-Path")) and (
+        client_ip.startswith("172.30.32.") or client_ip in _LOOPBACK_HOSTS
+    )
+
+
+def _is_trusted_ui_client(request: Request) -> bool:
+    client_ip = (request.client.host if request.client else "") or ""
+    return client_ip in _LOOPBACK_HOSTS or _is_ha_ingress(request)
+
+
 def _verify_api_key(x_api_key: Optional[str], request: Optional[Request] = None):
     if settings.allow_unauthenticated:
         return
-    if request is not None:
-        client_ip = (request.client.host if request.client else "") or ""
-        is_ha_ingress = bool(request.headers.get("X-Ingress-Path")) and (
-            client_ip.startswith("172.30.32.") or client_ip in ("127.0.0.1", "::1")
-        )
-        if is_ha_ingress:
-            return
+    if request is not None and _is_ha_ingress(request):
+        return
     provided = x_api_key or ""
     if not provided and request is not None:
         auth_hdr = request.headers.get("Authorization", "")
@@ -305,7 +316,7 @@ async def trigger_surgical_purge(req: SurgicalPurgeRequest, request: Request, x_
             pwg_file = await asyncio.to_thread(generator.compile_surgical_pwg, req.channel, req.step, effective_bursts)
         except Exception as e:
             logger.error(f"Surgical pattern compilation failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to compile surgical pattern: {e}")
+            raise HTTPException(status_code=500, detail=f"Failed to compile surgical pattern: {e}") from e
 
         job_res = await printer_client.execute_purge_job(pwg_file, mode=f"surgical_{req.channel}_s{req.step}")
     else:
@@ -325,7 +336,7 @@ async def trigger_surgical_purge(req: SurgicalPurgeRequest, request: Request, x_
             )
         except Exception as e:
             logger.error(f"Surgical pattern compilation failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to compile surgical pattern: {e}")
+            raise HTTPException(status_code=500, detail=f"Failed to compile surgical pattern: {e}") from e
 
         job_res = await printer_client.execute_purge_payload(
             payload=payload,
@@ -562,10 +573,18 @@ async def pwa_service_worker():
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/ui", response_class=HTMLResponse)
-async def web_dashboard():
-    """Renders the standalone, responsive Nozzle Guardian Web Dashboard."""
-    api_token = settings.api_key or ""
-    return HTMLResponse(content=HTML_DASHBOARD_TEMPLATE.replace("%%API_KEY%%", api_token))
+async def web_dashboard(request: Request):
+    """Renders the standalone, responsive Nozzle Guardian Web Dashboard.
+
+    The API key is embedded only for trusted callers (loopback, i.e. the desktop
+    app, or Home Assistant ingress). Any other LAN client gets an empty token and
+    the page asks for the key, keeping it in the browser's localStorage.
+    """
+    api_token = (settings.api_key or "") if _is_trusted_ui_client(request) else ""
+    return HTMLResponse(
+        content=HTML_DASHBOARD_TEMPLATE.replace("%%API_KEY%%", api_token),
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
 
 
 HTML_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
@@ -775,7 +794,8 @@ HTML_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
   <div id="toast">Operazione completata con successo!</div>
 
   <script>
-    const API_KEY = "%%API_KEY%%";
+    const EMBEDDED_KEY = "%%API_KEY%%";
+    let API_KEY = EMBEDDED_KEY || localStorage.getItem('ng_api_key') || '';
     let selectedChannel = null;
     let selectedStep = null;
 
@@ -783,6 +803,37 @@ HTML_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       const h = { ...extra };
       if (API_KEY) h['x-api-key'] = API_KEY;
       return h;
+    }
+
+    // Remote LAN clients do not receive the key: ask once and remember it locally.
+    const _origFetch = window.fetch.bind(window);
+    let _keyPrompt = null;
+    function askKey() {
+      if (!_keyPrompt) {
+        _keyPrompt = Promise.resolve().then(() => {
+          const k = (prompt('API key di Nozzle Guardian (data/api_key.secret):') || '').trim();
+          if (k) { API_KEY = k; localStorage.setItem('ng_api_key', k); }
+          setTimeout(() => { _keyPrompt = null; }, 2000);
+          return k;
+        });
+      }
+      return _keyPrompt;
+    }
+    window.fetch = async (url, opts = {}) => {
+      let res = await _origFetch(url, opts);
+      if (res.status === 401 && !EMBEDDED_KEY) {
+        localStorage.removeItem('ng_api_key');
+        const k = await askKey();
+        if (k) {
+          opts.headers = { ...(opts.headers || {}), 'x-api-key': k };
+          res = await _origFetch(url, opts);
+        }
+      }
+      return res;
+    };
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
     function showToast(msg) {
@@ -813,9 +864,9 @@ HTML_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
         if (mBar) {
           const mk = data.markers || [];
           mBar.innerHTML = mk.map(m => {
-            const col = m.color || '#94a3b8';
+            const col = /^#[0-9a-fA-F]{3,8}$/.test(m.color || '') ? m.color : '#94a3b8';
             const lvl = (m.level !== null && m.level !== undefined && m.level >= 0) ? `${m.level}%` : '?';
-            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid #334155;font-size:0.72rem;"><span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;"></span>${m.name}: <strong>${lvl}</strong></span>`;
+            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid #334155;font-size:0.72rem;"><span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;"></span>${escapeHtml(m.name)}: <strong>${lvl}</strong></span>`;
           }).join('');
         }
         const isSixTank = data.ink_profile === 'cmyk6' || (data.tank_count || 4) >= 6;

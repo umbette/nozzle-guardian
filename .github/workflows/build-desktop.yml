@@ -4,13 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*.*.*']
     paths:
       - 'src/**'
       - 'packaging/**'
       - 'requirements.txt'
       - '.github/workflows/build-desktop.yml'
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -79,7 +78,7 @@ jobs:
 
   attach_release:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Download built desktop archives
@@ -88,14 +87,13 @@ jobs:
           path: release_assets
           merge-multiple: true
 
-      - name: Attach desktop binaries to latest GitHub Release
+      - name: Attach desktop binaries to the tagged GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh release list -R "${{ github.repository }}" --limit 1 --json tagName -q '.[0].tagName')
-          if [ -n "$TAG" ]; then
-            echo "Attaching desktop archives to release $TAG..."
-            gh release upload "$TAG" release_assets/* --clobber -R "${{ github.repository }}"
-          else
-            echo "No release tag found yet; artifacts remain uploaded to workflow run."
-          fi
+          TAG="${GITHUB_REF_NAME}"
+          for i in $(seq 1 30); do
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            echo "Waiting for release $TAG ($i/30)..."; sleep 10
+          done
+          gh release upload "$TAG" release_assets/* --clobber -R "$GITHUB_REPOSITORY"
