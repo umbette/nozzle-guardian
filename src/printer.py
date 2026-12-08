@@ -203,6 +203,7 @@ class UniversalPrinterClient:
         self.snmp_port = snmp_port
         self._lock = asyncio.Lock()
         self.last_status: Optional[PrinterStatus] = None
+        self._ews_hit: Optional[tuple] = None  # (scheme, endpoint) che ha funzionato l'ultima volta
 
     @property
     def is_busy(self) -> bool:
@@ -467,6 +468,18 @@ class UniversalPrinterClient:
         timeout = min(2.0, self.timeout)
 
         async with httpx.AsyncClient(timeout=timeout, verify=False, follow_redirects=True) as client:
+            # Percorso veloce: riprova prima l'ultimo (schema, endpoint) che ha funzionato.
+            if self._ews_hit:
+                hit_scheme, hit_ep = self._ews_hit
+                try:
+                    resp = await client.get(f"{hit_scheme}://{host_target}{hit_ep}")
+                    if resp.status_code == 200:
+                        parsed = self._parse_web_info(resp.text)
+                        if parsed.online:
+                            return parsed
+                except Exception:
+                    pass
+                self._ews_hit = None  # non va piu': ricerca completa
             for scheme in schemes:
                 async def _fetch_ews(endpoint: str) -> Optional[PrinterStatus]:
                     url = f"{scheme}://{host_target}{endpoint}"
@@ -482,8 +495,9 @@ class UniversalPrinterClient:
                     return None
 
                 results = await asyncio.gather(*(_fetch_ews(ep) for ep in VENDOR_EWS_ENDPOINTS), return_exceptions=True)
-                for res in results:
+                for ep, res in zip(VENDOR_EWS_ENDPOINTS, results):
                     if isinstance(res, PrinterStatus) and res.online:
+                        self._ews_hit = (scheme, ep)
                         return res
         return None
 
