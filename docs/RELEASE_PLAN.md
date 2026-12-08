@@ -6,7 +6,7 @@
 |---|---|---|
 | Daemon Python (FastAPI) | ✅ 59 test verdi, lint `F,E9,B` pulito | Deploy live: `/opt/epson-guardian` (`:8086`) via `scripts/deploy_homeserver.sh` |
 | Home Assistant package | ✅ live, autenticato con `!secret epson_guardian_api_key` | Il repo ora è allineato alla versione live |
-| HA add-on | ⚠️ prima non compilabile, ora corretto | Richiede la prima esecuzione del workflow e package GHCR pubblici |
+| HA add-on | ✅ immagini 1.6.0 pubbliche su GHCR | Da provare l'installazione su HA OS/Supervised |
 | Desktop (PyInstaller) | ✅ build CI su Win/macOS/Linux | Binari non firmati (SmartScreen/Gatekeeper) |
 | Android | ⚠️ build CI ok, non pubblicabile | AAB firmato con chiave debug finché non si configurano i secret |
 
@@ -42,7 +42,10 @@
   `release.yml` verifica le versioni e crea la Release; Android, desktop e add-on allegano/pubblicano gli artefatti.
 - **Deploy riproducibile**: `scripts/deploy_homeserver.sh` (test → backup in `/opt/epson-guardian/.deploy-backups` →
   sync di `src/` → rebuild → health check). I vecchi `.bak` sono stati tolti da `src/`.
-- **Android targetSdk/compileSdk 36** con AGP 8.10.1 (verificato solo in CI: nessun Android SDK sul server).
+- **Android targetSdk/compileSdk 36** con AGP 8.10.1 (build CI verde).
+- **Release v1.6.0 pubblicata**: APK/AAB, binari desktop Win/macOS/Linux e immagini add-on
+  `ghcr.io/umbette/nozzle-guardian-addon-{amd64,aarch64,armv7}:1.6.0` (pull anonimo verificato).
+  Resta da provare l'installazione dell'add-on su un'istanza HA OS/Supervised.
 
 ### Aperto
 - **Sync/telemetria Android senza backend**: l'app invia a un URL configurato dall'utente, ma il daemon
@@ -54,13 +57,11 @@
 ## 3. Prossimi step
 
 ### Azioni manuali (solo tu puoi farle)
-1. **GHCR**: dopo la prima release, rendere pubblici i package `nozzle-guardian-addon-{amd64,aarch64,armv7}`
-   (GitHub → Packages → Package settings → Change visibility) e provare l'installazione dell'add-on.
-2. **Keystore Play**: `keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`,
+1. **Keystore Play**: `keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`,
    backup in Vaultwarden, poi secret GitHub `NG_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `NG_KEYSTORE_PASSWORD`,
    `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`.
-3. **GitHub Pages** (Settings → Pages, branch `main`, cartella `/docs`) per la privacy policy.
-4. **Account Google Play Console** (25 $) e reclutamento di ≥12 tester.
+2. **GitHub Pages** (Settings → Pages, branch `main`, cartella `/docs`) per la privacy policy.
+3. **Account Google Play Console** (25 $) e reclutamento di ≥12 tester.
 
 ### Fase 2 — Google Play (2–4 settimane, il collo di bottiglia è il closed test)
 1. Decidere su sync/telemetria (nascondere per la v1 è la scelta più semplice per Data Safety).
