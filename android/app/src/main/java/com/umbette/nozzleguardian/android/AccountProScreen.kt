@@ -178,72 +178,74 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
         )
     }
 
-    // 2. Opt-In Telemetry ("Help us improve")
-    ModernCard {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Icons.Filled.Analytics, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.telemetry_card_title), style = MaterialTheme.typography.titleSmall)
-        }
-        Text(stringResource(R.string.telemetry_optin_body), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+    // 2. Opt-In Telemetry ("Help us improve") — sideload/self-hosted builds only
+    if (BuildConfig.SELF_HOSTED_SYNC) {
+        ModernCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Filled.Analytics, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.telemetry_card_title), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(stringResource(R.string.telemetry_optin_body), style = MaterialTheme.typography.bodySmall, color = TextMuted)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(CardSurfaceAlt)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(stringResource(R.string.telemetry_toggle_label), fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                val statusStr = if (ui.telemetry.optIn) {
-                    stringResource(R.string.telemetry_status_on, ui.telemetry.installId.take(8))
-                } else {
-                    stringResource(R.string.telemetry_status_off)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(CardSurfaceAlt)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(stringResource(R.string.telemetry_toggle_label), fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    val statusStr = if (ui.telemetry.optIn) {
+                        stringResource(R.string.telemetry_status_on, ui.telemetry.installId.take(8))
+                    } else {
+                        stringResource(R.string.telemetry_status_off)
+                    }
+                    Text(statusStr, fontSize = 11.sp, color = if (ui.telemetry.optIn) StatusGreen else TextMuted)
                 }
-                Text(statusStr, fontSize = 11.sp, color = if (ui.telemetry.optIn) StatusGreen else TextMuted)
+                Switch(
+                    checked = ui.telemetry.optIn,
+                    onCheckedChange = { viewModel.setTelemetryOptIn(it) },
+                )
             }
-            Switch(
-                checked = ui.telemetry.optIn,
-                onCheckedChange = { viewModel.setTelemetryOptIn(it) },
-            )
-        }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { showTelemetrySample = true },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.4f)),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1f).height(40.dp),
-            ) {
-                Text(
-                    stringResource(R.string.telemetry_preview_btn),
-                    color = AccentCyan,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            OutlinedButton(
-                onClick = { viewModel.resetTelemetryId() },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, CardBorder),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1f).height(40.dp),
-            ) {
-                Text(
-                    stringResource(R.string.telemetry_reset_id_btn),
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { showTelemetrySample = true },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.4f)),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).height(40.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.telemetry_preview_btn),
+                        color = AccentCyan,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { viewModel.resetTelemetryId() },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, CardBorder),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).height(40.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.telemetry_reset_id_btn),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -259,63 +261,65 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
                 .clickable { showAdvancedSync = !showAdvancedSync },
         ) {
             Icon(Icons.Filled.Sync, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.account_card_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(if (BuildConfig.SELF_HOSTED_SYNC) R.string.account_card_title else R.string.account_backup_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Icon(
                 imageVector = if (showAdvancedSync) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 contentDescription = null,
                 tint = TextMuted,
             )
         }
-        Text(stringResource(R.string.account_cloud_note), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+        Text(stringResource(if (BuildConfig.SELF_HOSTED_SYNC) R.string.account_cloud_note else R.string.account_backup_note), style = MaterialTheme.typography.bodySmall, color = TextMuted)
 
         AnimatedVisibility(visible = showAdvancedSync) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
-                Text(stringResource(R.string.account_card_body), style = MaterialTheme.typography.bodySmall, color = TextMuted)
-                NgTextField(
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    label = stringResource(R.string.account_name_label),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                NgTextField(
-                    value = emailInput,
-                    onValueChange = { emailInput = it },
-                    label = stringResource(R.string.account_email_label),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                NgTextField(
-                    value = pairingInput,
-                    onValueChange = { pairingInput = it },
-                    label = stringResource(R.string.account_pairing_label),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                NgTextField(
-                    value = syncUrlInput,
-                    onValueChange = { syncUrlInput = it },
-                    label = stringResource(R.string.account_sync_url_label),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (BuildConfig.SELF_HOSTED_SYNC) {
+                    Text(stringResource(R.string.account_card_body), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                    NgTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = stringResource(R.string.account_name_label),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    NgTextField(
+                        value = emailInput,
+                        onValueChange = { emailInput = it },
+                        label = stringResource(R.string.account_email_label),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    NgTextField(
+                        value = pairingInput,
+                        onValueChange = { pairingInput = it },
+                        label = stringResource(R.string.account_pairing_label),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    NgTextField(
+                        value = syncUrlInput,
+                        onValueChange = { syncUrlInput = it },
+                        label = stringResource(R.string.account_sync_url_label),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                ui.account.lastSyncedIso?.let { ts ->
-                    Text(stringResource(R.string.account_last_sync, ts), style = MaterialTheme.typography.bodySmall, color = StatusGreen)
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { viewModel.saveAccountSession(emailInput, nameInput, pairingInput, syncUrlInput) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text(stringResource(R.string.account_save_btn), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    ui.account.lastSyncedIso?.let { ts ->
+                        Text(stringResource(R.string.account_last_sync, ts), style = MaterialTheme.typography.bodySmall, color = StatusGreen)
                     }
-                    if (ui.account.signedIn) {
-                        OutlinedButton(
-                            onClick = { viewModel.signOutAccount() },
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { viewModel.saveAccountSession(emailInput, nameInput, pairingInput, syncUrlInput) },
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, CardBorder),
                             modifier = Modifier.weight(1f).height(44.dp),
                         ) {
-                            Text(stringResource(R.string.account_signout_btn), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.account_save_btn), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (ui.account.signedIn) {
+                            OutlinedButton(
+                                onClick = { viewModel.signOutAccount() },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, CardBorder),
+                                modifier = Modifier.weight(1f).height(44.dp),
+                            ) {
+                                Text(stringResource(R.string.account_signout_btn), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
@@ -332,13 +336,15 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
                     ) {
                         Text(stringResource(R.string.account_copy_json_btn), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
-                    OutlinedButton(
-                        onClick = { viewModel.syncWorkspaceToServer() },
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.45f)),
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text(stringResource(R.string.account_sync_now_btn), color = AccentCyan, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    if (BuildConfig.SELF_HOSTED_SYNC) {
+                        OutlinedButton(
+                            onClick = { viewModel.syncWorkspaceToServer() },
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.45f)),
+                            modifier = Modifier.weight(1f).height(44.dp),
+                        ) {
+                            Text(stringResource(R.string.account_sync_now_btn), color = AccentCyan, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

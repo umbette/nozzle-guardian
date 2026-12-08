@@ -47,30 +47,35 @@
   `ghcr.io/umbette/nozzle-guardian-addon-{amd64,aarch64,armv7}:1.6.0` (pull anonimo verificato).
   Resta da provare l'installazione dell'add-on su un'istanza HA OS/Supervised.
 
+### Fatto nella terza passata (2026-12-09) — v1.6.1
+- **Upload key Play** generata (RSA 4096, alias `upload`) in `/opt/epson-guardian/signing/` (0600, nel backup restic);
+  secret GitHub `NG_*` impostati → AAB release firmato con la upload key.
+- **Build Play senza telemetria/sync** (`BuildConfig.SELF_HOSTED_SYNC=false` in release; attivi solo nella build debug/sideload).
+  Rimane l'export JSON locale. Data Safety: "nessun dato raccolto".
+- **GitHub Pages** attivo da `/docs`: privacy `https://umbette.github.io/nozzle-guardian/privacy/`, termini `/terms/`.
+  Placeholder email sostituito con contatto via GitHub Issues / Security Advisories.
+
 ### Aperto
-- **Sync/telemetria Android senza backend**: l'app invia a un URL configurato dall'utente, ma il daemon
-  non espone `/telemetry` né `/sync/workspace`. Per il Play Store: nascondere la funzione o implementare il server.
-- **README**: "Zero Cloud / no telemetry" va precisato (telemetria opt-in nell'app Android).
 - `main.py` da ~1100 righe con l'HTML inline: spostare il template in un file statico.
 - L'APK sideload allegato alle release è la variante debug (la release R8 non è mai stata testata su device).
+- Add-on HA non ancora provato su un'istanza HA OS/Supervised.
 
 ## 3. Prossimi step
 
 ### Azioni manuali (solo tu puoi farle)
-1. **Keystore Play**: `keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`,
-   backup in Vaultwarden, poi secret GitHub `NG_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `NG_KEYSTORE_PASSWORD`,
-   `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`.
-2. **GitHub Pages** (Settings → Pages, branch `main`, cartella `/docs`) per la privacy policy.
-3. **Account Google Play Console** (25 $) e reclutamento di ≥12 tester.
+1. Copiare `/opt/epson-guardian/signing/upload.jks` e `credentials.env` in Vaultwarden.
+2. Aprire l'account Google Play Console (25 $), creare l'app `com.umbette.nozzleguardian` con Play App Signing,
+   caricare `NozzleGuardian-Android-PlayStore.aab` della release v1.6.1 nel track **Closed testing**.
+3. Reclutare ≥12 tester per 14 giorni (bozze in `REDDIT_UPDATE_POSTS.md`).
+4. Installare un APK release su un telefono e verificare che R8 non rompa nulla (scan, purge, billing).
 
 ### Fase 2 — Google Play (2–4 settimane, il collo di bottiglia è il closed test)
-1. Decidere su sync/telemetria (nascondere per la v1 è la scelta più semplice per Data Safety).
-2. Testare su un device la variante release (R8) e allegarla al posto della debug.
-3. Play Console: scheda (testi già pronti in `GOOGLE_PLAY_RELEASE_GUIDE.md`), prodotto `nozzle_guardian_pro_lifetime`,
+1. Testare su un device la variante release (R8) e allegarla al posto della debug.
+2. Play Console: scheda (testi già pronti in `GOOGLE_PLAY_RELEASE_GUIDE.md`), prodotto `nozzle_guardian_pro_lifetime`,
    modulo Data Safety, screenshot.
-4. **Closed test 14 giorni con ≥12 tester** (obbligatorio per account personali nuovi): reclutare da r/printers / r/EcoTank
+3. **Closed test 14 giorni con ≥12 tester** (obbligatorio per account personali nuovi): reclutare da r/printers / r/EcoTank
    (bozze in `REDDIT_UPDATE_POSTS.md`) usando anche l'APK sideload.
-5. Produzione con rollout graduale (20% → 100%).
+4. Produzione con rollout graduale (20% → 100%).
 
 ### Fase 3 — Altri canali (in parallelo)
 - **Home Assistant**: dopo qualche settimana stabile, proporre l'add-on ai community add-on.

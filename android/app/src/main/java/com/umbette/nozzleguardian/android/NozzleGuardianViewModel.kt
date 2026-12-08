@@ -722,6 +722,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
         SyncSnapshotCodec.exportSnapshotJson(store.loadWorkspace(), store.loadAccount())
 
     fun syncWorkspaceToServer() {
+        if (!BuildConfig.SELF_HOSTED_SYNC) return
         val ent = store.loadEntitlement()
         if (!ent.hasAccess(ProFeature.CLOUD_SYNC)) {
             requestPaywall(ProFeature.CLOUD_SYNC)
@@ -788,6 +789,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
         healthBeforePct: Int? = null,
         healthAfterPct: Int? = null,
     ) {
+        if (!BuildConfig.SELF_HOSTED_SYNC) return
         val tele = store.loadTelemetrySettings()
         if (!tele.optIn) return
         val endpoint = tele.endpointUrl.ifBlank { store.loadAccount().syncServerUrl }

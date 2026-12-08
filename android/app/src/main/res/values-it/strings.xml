@@ -257,4 +257,6 @@
     <string name="savings_actions_label">Interventi</string>
     <string name="savings_breakdown">Micro-spurghi: %1$d  •  Pulizie chirurgiche: %2$d (%3$d ugelli mirati)</string>
     <string name="savings_formula_note">Stima su ~0,006 ml a micro-spurgo (~0,002 ml/ugello chirurgico) contro ~3 ml pulizia standard (8–15 ml Power Clean). Zero inchiostro nello scarico interno.</string>
+    <string name="account_backup_title">Backup Workspace</string>
+    <string name="account_backup_note">Copia stampanti, luoghi e regole in JSON per conservarne un backup locale. Nessun dato viene caricato online.</string>
 </resources>

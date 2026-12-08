@@ -1,3 +1,7 @@
+---
+title: Terms of Service
+permalink: /terms/
+---
 # Terms of Service — Nozzle Guardian
 
 **Last updated:** 2026-11-26  

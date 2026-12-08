@@ -4,9 +4,10 @@
 1. **Binary**: Download `NozzleGuardian-Android-PlayStore.aab` from the latest GitHub Release or GitHub Actions artifact (`Build Android App (APK & AAB)`).
 2. **Play App Signing**:
    - `android/app/build.gradle.kts` reads the upload keystore from env (`NG_KEYSTORE_PATH`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`). Without it, release bundles fall back to the debug key and **Play Console rejects them**.
-   - Create the upload key once (`keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`), keep it outside the repo (backup in Vaultwarden), then add GitHub Secrets: `NG_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD`. The Android workflow decodes it automatically.
+   - **Done (2026-12-08):** upload key generated (RSA 4096, alias `upload`) and stored with its passwords in `/opt/epson-guardian/signing/` (0600, included in the restic off-site backup); GitHub Secrets `NG_KEYSTORE_BASE64`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD` set. Also copy both files into Vaultwarden.
+   - Upload key SHA-256: `D4:B7:16:F4:C7:26:A0:17:E9:7D:C7:72:8B:69:FD:5F:D6:F5:0D:E2:80:C6:93:0E:EF:22:E5:BD:E0:B8:DB:17`.
    - Opt in to **Play App Signing** when creating the app in Play Console.
-3. **Current Version**: `versionCode = 11`, `versionName = "1.6.0"`, `minSdk = 26`, `targetSdk = 36`.
+3. **Current Version**: `versionCode = 12`, `versionName = "1.6.1"`, `minSdk = 26`, `targetSdk = 36`.
 
 ---
 
@@ -30,7 +31,7 @@
   > • Silent background Auto-Purge every 12h when your phone is on home Wi-Fi
   > • Optical Camera Scanner to automatically detect missing nozzles (1–10)
   > • Multi-Printer & Location groups (Home / Office / Studio with Wi-Fi SSID matching)
-  > • Device Workspace Backup & Sync
+  > • Workspace backup (JSON export)
 
 ### Italiano (it-IT)
 - **Nome app**: `Nozzle Guardian`
@@ -47,7 +48,7 @@
   > **Pro Lifetime (Acquisto unico — nessun abbonamento):**
   > • Auto-spurgo automatico in background ogni 12h sul Wi-Fi di casa (protegge la stampante di tutta la famiglia)
   > • Scanner ottico con fotocamera per individuare i singoli ugelli ostruiti (1–10)
-  > • Gestione Multi-Stampante e Luoghi (Casa / Ufficio / Studio) + Backup/Sync
+  > • Gestione Multi-Stampante e Luoghi (Casa / Ufficio / Studio) + Backup (export JSON)
 
 ---
 
@@ -61,12 +62,10 @@ Create **one managed one-time product** matching `EntitlementPolicy.SKU_PRO_LIFE
 ---
 
 ## 4. App Content & Data Safety Form
-1. **Privacy Policy URL**: Host `docs/PRIVACY_POLICY.md` on GitHub Pages (`https://umbette.github.io/nozzle-guardian/privacy`) or your custom domain and paste the public HTTPS URL into Play Console.
+1. **Privacy Policy URL**: `https://umbette.github.io/nozzle-guardian/privacy/` (GitHub Pages from `/docs`; terms at `/terms/`).
 2. **Data Safety Declarations**:
-   - *Does your app collect or share required user data?* -> **No data collected automatically** (only optional data if the user turns on Opt-In Telemetry or enters an Account/Sync URL).
-   - *Data types to mark Optional*:
-     - **App activity / Diagnostics** -> *Optional*, *Encrypted in transit (HTTPS)*, *User can request deletion*, Purpose: *Analytics / App functionality* (covers Opt-In Telemetry).
-     - **Purchase history** -> Collected via Google Play Billing library (*App functionality*).
+   - *Does your app collect or share user data?* -> **No.** The Play (release) build is compiled with `SELF_HOSTED_SYNC=false`: telemetry and account sync are absent; only LAN printer traffic. Purchases are handled by Google Play Billing.
+   - Purchase data is processed by Google Play itself and does not need to be declared by the app.
 3. **Permissions Justification (if prompted)**:
    - `POST_NOTIFICATIONS`: Local preventive purge & empty-tray alerts.
    - Camera / Photo picker (`FileProvider`): On-device optical analysis of user-captured nozzle test printouts.

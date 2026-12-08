@@ -12,8 +12,8 @@ android {
         applicationId = "com.umbette.nozzleguardian"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.6.0"
+        versionCode = 12
+        versionName = "1.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -33,7 +33,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Sideload/self-hosted build: exposes opt-in telemetry and self-hosted sync.
+            buildConfigField("boolean", "SELF_HOSTED_SYNC", "true")
+        }
         release {
+            // Play Store build: no network data leaves the device except printer LAN traffic.
+            buildConfigField("boolean", "SELF_HOSTED_SYNC", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -1,9 +1,13 @@
+---
+title: Privacy Policy
+permalink: /privacy/
+---
 # Privacy Policy — Nozzle Guardian
 
-**Last updated:** 2026-11-26  
+**Last updated:** 2026-12-08  
 **Controller / Developer:** Umberto (`umbette`)  
 **Repository:** https://github.com/umbette/nozzle-guardian  
-**Contact email:** `[INSERT_SUPPORT_EMAIL]`  
+**Contact:** [GitHub Issues](https://github.com/umbette/nozzle-guardian/issues) (or a private report via [GitHub Security Advisories](https://github.com/umbette/nozzle-guardian/security/advisories/new))  
 
 ---
 
@@ -24,6 +28,8 @@ Nozzle Guardian is designed around **local-first printer maintenance**. Core fun
 In-app Lifetime Pro purchases (`nozzle_guardian_pro_lifetime`) are processed exclusively by **Google Play**. Nozzle Guardian receives only your entitlement status and product identifier from Play Billing and never accesses payment card numbers or billing addresses.
 
 ### 4. Optional Account & Cross-Device Sync
+> **Google Play build:** sections 4 and 5 do not apply. The version distributed on Google Play does not include account sync or telemetry and sends no data off your device other than local printer traffic.
+
 Creating or saving a profile in *Pro & Info* is **strictly optional** and independent from Google or social login providers. If you enter an optional email/pairing token or configure a custom sync server URL, workspace printer configurations are transmitted only to the endpoint you explicitly configure.
 
 ### 5. Optional Opt-In Compatibility Telemetry ("Help Us Improve")
@@ -36,7 +42,7 @@ You can disable telemetry or regenerate/reset your `installId` at any time insid
 
 ### 6. Data Retention & Deletion (GDPR / UK / US)
 - Local app data is deleted immediately by uninstalling the app or clearing app storage.
-- To request deletion of any optional synced profile or telemetry records associated with an email or `installId`, contact `[INSERT_SUPPORT_EMAIL]`.
+- To request deletion of any optional synced profile or telemetry records associated with an email or `installId`, open a request via [GitHub Issues](https://github.com/umbette/nozzle-guardian/issues) (or a private report via [GitHub Security Advisories](https://github.com/umbette/nozzle-guardian/security/advisories/new)).
 
 ---
 
@@ -54,9 +60,11 @@ You can disable telemetry or regenerate/reset your `installId` at any time insid
 - **Notifiche**: avvisi locali su inattività ugelli o vassoio carta vuoto.
 
 ### 3. Pagamenti Google Play e Account Opzionale
+> **Versione Google Play:** account/sync e telemetria (punti 3–4) non sono presenti; l'app non invia dati fuori dal dispositivo oltre al traffico locale verso la stampante.
+
 - L'acquisto Pro Lifetime (`nozzle_guardian_pro_lifetime`) è gestito interamente da Google Play Billing; l'app non vede dati di pagamento.
 - L'eventuale profilo / server Sync è **100% facoltativo e indipendente da Google o social login esterni**.
 
 ### 4. Telemetria Anonima Opt-In ("Aiutaci a migliorare")
 - **Disattivata di default.** Solo se attivi manualmente lo switch, vengono inviati eventi tecnici anonimi privi di IP, SSID Wi-Fi, email o file (solo ID casuale rigenerabile, famiglia modello generica, tecnologia testina, formato IPP, soglia giorni, esito spurgo ed eventuale salute `%`).
-- Puoi disattivarla o rigenerare l'ID anonimo in qualsiasi momento nella scheda *Pro & Info*, o richiedere la cancellazione scrivendo a `[INSERT_SUPPORT_EMAIL]`.
+- Puoi disattivarla o rigenerare l'ID anonimo in qualsiasi momento nella scheda *Pro & Info*, o richiedere la cancellazione tramite [GitHub Issues](https://github.com/umbette/nozzle-guardian/issues).

@@ -257,4 +257,6 @@
     <string name="savings_actions_label">Cleans</string>
     <string name="savings_breakdown">Micro-purges: %1$d  •  Surgical cleans: %2$d (%3$d nozzles targeted)</string>
     <string name="savings_formula_note">Based on ~0.006 ml per micro-purge (~0.002 ml/nozzle surgical) vs ~3 ml standard head clean (8–15 ml Power Clean). Zero ink wasted into internal sponge.</string>
+    <string name="account_backup_title">Workspace Backup</string>
+    <string name="account_backup_note">Copy your printers, locations and rules as JSON to keep a local backup. Nothing is uploaded.</string>
 </resources>
