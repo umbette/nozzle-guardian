@@ -40,8 +40,8 @@
     <string name="home_add_printer_manual">Add Printer</string>
     <string name="home_discovered_title">Discovered on Wi-Fi</string>
     <string name="home_tap_to_configure">Open details</string>
-    <string name="home_schedule_auto_days">Auto • %1$dd</string>
-    <string name="home_schedule_manual_days">Manual • %1$dd</string>
+    <string name="home_schedule_auto_days">Auto-purge • every %1$d d</string>
+    <string name="home_schedule_manual_days">Reminder • every %1$d d</string>
     <string name="home_schedule_laser">Laser • Monitor only</string>
     <string name="home_never_checked">Not checked yet — tap to inspect printer status.</string>
     <string name="home_unconfigured_host">IP not set</string>
@@ -252,11 +252,11 @@
 
     <string name="savings_printer_title">Estimated Ink Savings</string>
     <string name="savings_total_title">Total Ink Savings</string>
-    <string name="savings_saved_label">Est. Saved</string>
+    <string name="savings_saved_label">Potential</string>
     <string name="savings_used_label">Ink Used</string>
     <string name="savings_actions_label">Cleans</string>
     <string name="savings_breakdown">Micro-purges: %1$d  •  Surgical cleans: %2$d (%3$d nozzles targeted)</string>
-    <string name="savings_formula_note">Estimate: ≈0.008 ml per micro-purge and ≈0.002 ml per surgical step (raster area × ISO yields, upper bound), assuming each purge spares about half of a ~3 ml standard head cleaning. EcoTank printers do not report ink levels, so this is not measured.</string>
+    <string name="savings_formula_note">Ink used is an estimate from the printed pattern (≈0.008 ml per micro-purge, ≈0.002 ml per surgical step; raster area × ISO yields, upper bound). “Potential” assumes each purge spares half of a ~3 ml head cleaning: that is the hypothesis this app is testing, not a measurement. EcoTank printers do not report ink levels.</string>
     <string name="account_backup_title">Workspace Backup</string>
     <string name="account_backup_note">Copy your printers, locations and rules as JSON to keep a local backup. Nothing is uploaded.</string>
     <string name="about_privacy_bullet_play">• Privacy: No telemetry, no account. Only local Wi-Fi traffic to your printer.</string>
@@ -265,4 +265,7 @@
     <string name="home_discovered_protect">Protect</string>
     <string name="notif_manual_purge_ok_title">Nozzle Guardian: Purge sent</string>
     <string name="notif_manual_purge_fail_title">Nozzle Guardian: Purge failed</string>
+    <string name="home_idle_today">Used today • protected</string>
+    <string name="home_idle_days">Idle %1$d d • next purge in %2$d d</string>
+    <string name="home_idle_due">Idle %1$d d • purge due</string>
 </resources>

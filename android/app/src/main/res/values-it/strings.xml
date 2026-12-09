@@ -40,8 +40,8 @@
     <string name="home_add_printer_manual">Aggiungi IP</string>
     <string name="home_discovered_title">Trovate su Wi-Fi</string>
     <string name="home_tap_to_configure">Apri dettagli</string>
-    <string name="home_schedule_auto_days">Auto • %1$dg</string>
-    <string name="home_schedule_manual_days">Manuale • %1$dg</string>
+    <string name="home_schedule_auto_days">Auto-spurgo • ogni %1$d g</string>
+    <string name="home_schedule_manual_days">Promemoria • ogni %1$d g</string>
     <string name="home_schedule_laser">Laser • Solo monitoraggio</string>
     <string name="home_never_checked">Nessun controllo ancora eseguito — tocca per verificare.</string>
     <string name="home_unconfigured_host">IP non impostato</string>
@@ -252,11 +252,11 @@
 
     <string name="savings_printer_title">Risparmio Inchiostro Stimato</string>
     <string name="savings_total_title">Risparmio Totale Inchiostro</string>
-    <string name="savings_saved_label">Risparmiati</string>
+    <string name="savings_saved_label">Potenziale</string>
     <string name="savings_used_label">Usato</string>
     <string name="savings_actions_label">Interventi</string>
     <string name="savings_breakdown">Micro-spurghi: %1$d  •  Pulizie chirurgiche: %2$d (%3$d ugelli mirati)</string>
-    <string name="savings_formula_note">Stima: ≈0,008 ml per micro-spurgo e ≈0,002 ml per passata chirurgica (area stampata × rese ISO, limite superiore), ipotizzando che ogni spurgo eviti circa metà di una pulizia standard da ~3 ml. Gli EcoTank non comunicano i livelli d\'inchiostro: non è una misura.</string>
+    <string name="savings_formula_note">L\'inchiostro usato è una stima dal pattern stampato (≈0,008 ml per micro-spurgo, ≈0,002 ml per passo chirurgico; area raster × rese ISO, limite superiore). «Potenziale» assume che ogni spurgo eviti metà di una pulizia testina da ~3 ml: è l\'ipotesi che l\'app sta verificando, non una misura. Le EcoTank non riportano il livello d\'inchiostro.</string>
     <string name="account_backup_title">Backup Workspace</string>
     <string name="account_backup_note">Copia stampanti, luoghi e regole in JSON per conservarne un backup locale. Nessun dato viene caricato online.</string>
     <string name="about_privacy_bullet_play">• Privacy: nessuna telemetria e nessun account. Solo traffico Wi-Fi locale verso la stampante.</string>
@@ -265,4 +265,7 @@
     <string name="home_discovered_protect">Proteggi</string>
     <string name="notif_manual_purge_ok_title">Nozzle Guardian: spurgo inviato</string>
     <string name="notif_manual_purge_fail_title">Nozzle Guardian: spurgo non riuscito</string>
+    <string name="home_idle_today">Usata oggi • protetta</string>
+    <string name="home_idle_days">Ferma da %1$d g • prossimo spurgo tra %2$d g</string>
+    <string name="home_idle_due">Ferma da %1$d g • spurgo da fare</string>
 </resources>

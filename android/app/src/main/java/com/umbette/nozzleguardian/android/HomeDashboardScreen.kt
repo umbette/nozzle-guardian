@@ -316,10 +316,13 @@ fun HomeDashboardScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
     }
 
     // 3. Discovered Wi-Fi Printers Card
-    if (ui.discovered.isNotEmpty()) {
+    // Hide printers that are already protected (same host), so "Protect" only shows new ones.
+    val configuredHosts = ui.workspace.printers.map { it.state.printerHost.trim().lowercase() }.toSet()
+    val newDiscovered = ui.discovered.filterNot { it.host.trim().lowercase() in configuredHosts }
+    if (newDiscovered.isNotEmpty()) {
         ModernCard {
             Text(stringResource(R.string.home_discovered_title), style = MaterialTheme.typography.titleSmall)
-            ui.discovered.forEach { dev ->
+            newDiscovered.forEach { dev ->
                 val (devBrand, devSilhouette) = PrinterClassification.inferVisuals(dev.makeAndModel, kind = dev.printerKind)
                 Row(
                     modifier = Modifier
@@ -419,6 +422,9 @@ private fun PrinterOverviewCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (cachedKind != PrinterKind.LASER && profile.state.printerHost.isNotBlank()) {
+                    IdleStatusLine(profile)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val scheduleLabel = when {
                         cachedKind == PrinterKind.LASER -> stringResource(R.string.home_schedule_laser)
@@ -736,4 +742,23 @@ private fun AddPrinterSheet(
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+
+/** "Idle N days • next purge in M days": answers "is my printer protected?" at a glance. */
+@Composable
+private fun IdleStatusLine(profile: PrinterProfile) {
+    val st = profile.state
+    val last = listOf(
+        st.lastMonoActivityIso, st.lastColorActivityIso, st.lastTotalActivityIso,
+        st.lastMonoPurgeIso, st.lastColorPurgeIso,
+    ).mapNotNull { iso -> iso?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } }.maxOrNull() ?: return
+    val idleDays = java.time.Duration.between(last, java.time.Instant.now()).toDays().toInt().coerceAtLeast(0)
+    val threshold = st.inactivityThresholdDays
+    val (text, color) = when {
+        idleDays == 0 -> stringResource(R.string.home_idle_today) to StatusGreen
+        idleDays >= threshold -> stringResource(R.string.home_idle_due, idleDays) to StatusAmber
+        else -> stringResource(R.string.home_idle_days, idleDays, threshold - idleDays) to TextMuted
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

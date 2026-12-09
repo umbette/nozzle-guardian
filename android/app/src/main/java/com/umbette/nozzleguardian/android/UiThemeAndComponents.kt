@@ -529,7 +529,6 @@ fun InkSavingsCard(
         ) {
             Icon(Icons.Filled.Opacity, contentDescription = null, tint = StatusGreen, modifier = Modifier.size(18.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            StatusBadge(label = savedText, color = StatusGreen)
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatPill(stringResource(R.string.savings_saved_label), savedText, Modifier.weight(1f))

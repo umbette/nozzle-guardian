@@ -40,8 +40,8 @@
     <string name="home_add_printer_manual">Añadir IP</string>
     <string name="home_discovered_title">Encontradas en Wi-Fi</string>
     <string name="home_tap_to_configure">Ver detalles</string>
-    <string name="home_schedule_auto_days">Auto • %1$dd</string>
-    <string name="home_schedule_manual_days">Manual • %1$dd</string>
+    <string name="home_schedule_auto_days">Purga auto • cada %1$d d</string>
+    <string name="home_schedule_manual_days">Recordatorio • cada %1$d d</string>
     <string name="home_schedule_laser">Láser • Solo monitor</string>
     <string name="home_never_checked">Sin comprobaciones aún — toca para revisar.</string>
     <string name="home_unconfigured_host">IP no configurada</string>
@@ -122,11 +122,11 @@
     <string name="notif_low_ink_body">%1$s con poca tinta: %2$s.</string>
     <string name="savings_printer_title">Ahorro Estimado de Tinta</string>
     <string name="savings_total_title">Ahorro Total de Tinta</string>
-    <string name="savings_saved_label">Ahorrado</string>
+    <string name="savings_saved_label">Potencial</string>
     <string name="savings_used_label">Usado</string>
     <string name="savings_actions_label">Ciclos</string>
     <string name="savings_breakdown">Micro-purgas: %1$d  •  Quirúrgicas: %2$d (%3$d boquillas)</string>
-    <string name="savings_formula_note">Estimación: ≈0,008 ml por micro-purga y ≈0,002 ml por pasada dirigida (área impresa × rendimientos ISO, límite superior), suponiendo que cada purga evita aproximadamente media limpieza estándar (~3 ml). Las EcoTank no informan del nivel de tinta: no es una medición.</string>
+    <string name="savings_formula_note">La tinta usada es una estimación a partir del patrón impreso (≈0,008 ml por micropurga, ≈0,002 ml por paso quirúrgico; área raster × rendimientos ISO, límite superior). «Potencial» supone que cada purga evita la mitad de una limpieza de cabezal de ~3 ml: es la hipótesis que la app está comprobando, no una medición. Las EcoTank no informan del nivel de tinta.</string>
     <string name="detail_format_label">Formato</string>
     <string name="detail_paper_label">Papel</string>
     <string name="detail_tanks_label">Depósitos de tinta</string>
@@ -253,4 +253,7 @@
     <string name="home_discovered_protect">Proteger</string>
     <string name="notif_manual_purge_ok_title">Nozzle Guardian: purga enviada</string>
     <string name="notif_manual_purge_fail_title">Nozzle Guardian: purga fallida</string>
+    <string name="home_idle_today">Usada hoy • protegida</string>
+    <string name="home_idle_days">Inactiva %1$d d • próxima purga en %2$d d</string>
+    <string name="home_idle_due">Inactiva %1$d d • purga pendiente</string>
 </resources>

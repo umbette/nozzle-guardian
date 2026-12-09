@@ -70,11 +70,11 @@
     <string name="notif_low_ink_body">%1$s fast leer: %2$s.</string>
     <string name="savings_printer_title">Geschätzte Tintenersparnis</string>
     <string name="savings_total_title">Gesamte Tintenersparnis</string>
-    <string name="savings_saved_label">Gespart</string>
+    <string name="savings_saved_label">Potenziell</string>
     <string name="savings_used_label">Verbraucht</string>
     <string name="savings_actions_label">Zyklen</string>
     <string name="savings_breakdown">Mikro-Spülungen: %1$d  •  Chirurgisch: %2$d (%3$d Düsen)</string>
-    <string name="savings_formula_note">Schätzung: ≈0,008 ml pro Mikro-Spülung und ≈0,002 ml pro gezieltem Durchgang (Druckfläche × ISO-Reichweite, Obergrenze), unter der Annahme, dass jede Spülung etwa eine halbe Standardreinigung (~3 ml) erspart. EcoTank-Drucker melden keine Füllstände – das ist keine Messung.</string>
+    <string name="savings_formula_note">Der Tintenverbrauch ist aus dem gedruckten Muster geschätzt (≈0,008 ml pro Mikro-Spülung, ≈0,002 ml pro chirurgischem Schritt; Rasterfläche × ISO-Reichweiten, Obergrenze). „Potenziell“ nimmt an, dass jede Spülung eine halbe Kopfreinigung von ~3 ml erspart: Das ist die Hypothese, die diese App prüft, keine Messung. EcoTank-Drucker melden keinen Tintenstand.</string>
     <string name="badge_pro">PRO</string>
     <string name="badge_free">GRATIS</string>
     <string name="badge_multi_pro">MULTI PRO</string>
@@ -89,8 +89,8 @@
     <string name="home_empty_location_body">WLAN per mDNS durchsuchen oder für diesen Ort einen Drucker manuell hinzufügen.</string>
     <string name="home_discovered_title">Im WLAN gefunden</string>
     <string name="home_tap_to_configure">Details öffnen</string>
-    <string name="home_schedule_auto_days">Auto • %1$d T.</string>
-    <string name="home_schedule_manual_days">Manuell • %1$d T.</string>
+    <string name="home_schedule_auto_days">Auto-Spülung • alle %1$d T</string>
+    <string name="home_schedule_manual_days">Erinnerung • alle %1$d T</string>
     <string name="home_schedule_laser">Laser • Nur Überwachung</string>
     <string name="home_never_checked">Noch nicht geprüft – tippen, um den Druckerstatus abzufragen.</string>
     <string name="home_unconfigured_host">IP nicht festgelegt</string>
@@ -249,4 +249,7 @@
     <string name="home_discovered_protect">Schützen</string>
     <string name="notif_manual_purge_ok_title">Nozzle Guardian: Spülung gesendet</string>
     <string name="notif_manual_purge_fail_title">Nozzle Guardian: Spülung fehlgeschlagen</string>
+    <string name="home_idle_today">Heute benutzt • geschützt</string>
+    <string name="home_idle_days">%1$d T inaktiv • nächste Spülung in %2$d T</string>
+    <string name="home_idle_due">%1$d T inaktiv • Spülung fällig</string>
 </resources>

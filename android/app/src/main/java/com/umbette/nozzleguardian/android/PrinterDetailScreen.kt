@@ -392,10 +392,6 @@ fun PrinterDetailScreen(
                     null -> null
                 }
 
-                if (selectedTitle == null) {
-                    Text(stringResource(R.string.purge_select_hint), style = MaterialTheme.typography.bodySmall, color = TextMuted)
-                }
-
                 Button(
                     onClick = {
                         selectedMode?.let { mode ->

@@ -85,6 +85,15 @@
 - **Pulizia**: dashboard HTML estratta in `src/templates/dashboard.html` (`main.py` da 1150 a ~630 righe,
   inclusa nello spec PyInstaller).
 
+### Fatto nella sesta passata (2026-12-09) — v1.6.4 (UI/UX)
+- Barra di stato leggibile: le icone erano scure su fondo scuro.
+- Nella scheda di ogni stampante ora si legge lo stato di protezione: "Ferma da N g • prossimo spurgo tra M g"
+  oppure "Usata oggi • protetta". Il chip "Manual • 6d" diventa "Promemoria • ogni 6 g".
+- I messaggi di successo e informativi spariscono da soli dopo 5 s; avvisi ed errori restano.
+- Le stampanti già protette non compaiono più tra quelle trovate con "Proteggi".
+- Il risparmio d'inchiostro è ora etichettato "Potenziale" e dichiarato come ipotesi, non come misura.
+  Rimosso il testo duplicato nella sezione di spurgo.
+
 ### Aperto
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 - Dividere `NozzleGuardianViewModel.kt` (bassa priorità).

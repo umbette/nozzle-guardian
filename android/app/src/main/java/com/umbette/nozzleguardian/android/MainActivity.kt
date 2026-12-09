@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -64,7 +65,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The UI is always dark: force light status/navigation bar icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             NozzleGuardianTheme {
                 NozzleGuardianApp(viewModel)
@@ -197,6 +202,14 @@ fun NozzleGuardianApp(viewModel: NozzleGuardianViewModel) {
                     color = AccentCyan,
                     trackColor = CardBorder,
                 )
+            }
+            // Success/info messages fade out on their own; warnings and errors stay until dismissed.
+            LaunchedEffect(ui.banner, ui.isBusy) {
+                val b = ui.banner
+                if (b != null && (b.severity == BannerSeverity.SUCCESS || b.severity == BannerSeverity.INFO) && !ui.isBusy) {
+                    kotlinx.coroutines.delay(5000)
+                    viewModel.dismissBanner()
+                }
             }
             AnimatedVisibility(visible = ui.banner != null) {
                 ui.banner?.let { b ->

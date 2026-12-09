@@ -70,11 +70,11 @@
     <string name="notif_low_ink_body">%1$s bientôt vide : %2$s.</string>
     <string name="savings_printer_title">Économie d\'Encre Estimée</string>
     <string name="savings_total_title">Économie Totale d\'Encre</string>
-    <string name="savings_saved_label">Économisé</string>
+    <string name="savings_saved_label">Potentiel</string>
     <string name="savings_used_label">Utilisé</string>
     <string name="savings_actions_label">Cycles</string>
     <string name="savings_breakdown">Micro-purges : %1$d  •  Chirurgicales : %2$d (%3$d buses)</string>
-    <string name="savings_formula_note">Estimation : ≈0,008 ml par micro-purge et ≈0,002 ml par passe ciblée (surface imprimée × rendements ISO, borne haute), en supposant que chaque purge évite environ la moitié d\'un nettoyage standard (~3 ml). Les EcoTank n\'indiquent pas les niveaux d\'encre : ce n\'est pas une mesure.</string>
+    <string name="savings_formula_note">L\'encre utilisée est estimée à partir du motif imprimé (≈0,008 ml par micro-purge, ≈0,002 ml par étape chirurgicale ; surface raster × rendements ISO, borne haute). « Potentiel » suppose que chaque purge évite la moitié d\'un nettoyage de tête d\'environ 3 ml : c\'est l\'hypothèse que l\'app vérifie, pas une mesure. Les EcoTank n\'indiquent pas le niveau d\'encre.</string>
     <string name="badge_pro">PRO</string>
     <string name="badge_free">GRATUIT</string>
     <string name="badge_multi_pro">MULTI PRO</string>
@@ -89,8 +89,8 @@
     <string name="home_empty_location_body">Recherchez le Wi-Fi via mDNS ou ajoutez une imprimante manuellement pour ce lieu.</string>
     <string name="home_discovered_title">Détectées sur le Wi-Fi</string>
     <string name="home_tap_to_configure">Ouvrir les détails</string>
-    <string name="home_schedule_auto_days">Auto • %1$d j</string>
-    <string name="home_schedule_manual_days">Manuel • %1$d j</string>
+    <string name="home_schedule_auto_days">Purge auto • tous les %1$d j</string>
+    <string name="home_schedule_manual_days">Rappel • tous les %1$d j</string>
     <string name="home_schedule_laser">Laser • Surveillance seule</string>
     <string name="home_never_checked">Pas encore vérifiée — touchez pour interroger l\'imprimante.</string>
     <string name="home_unconfigured_host">IP non définie</string>
@@ -249,4 +249,7 @@
     <string name="home_discovered_protect">Protéger</string>
     <string name="notif_manual_purge_ok_title">Nozzle Guardian : purge envoyée</string>
     <string name="notif_manual_purge_fail_title">Nozzle Guardian : échec de la purge</string>
+    <string name="home_idle_today">Utilisée aujourd\'hui • protégée</string>
+    <string name="home_idle_days">Inactive %1$d j • prochaine purge dans %2$d j</string>
+    <string name="home_idle_due">Inactive %1$d j • purge à faire</string>
 </resources>
