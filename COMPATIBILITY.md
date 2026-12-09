@@ -45,7 +45,8 @@ Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a
 |:---|:---|:---|:---|:---|:---|:---|
 | **Epson** | EcoTank | **ET-2810** | Wi-Fi | IPPS (631, TLS) | ✅ Verified | Maintainer's printer, daemon running daily since Nov 2026. Reports total pages only; ink levels unknown (`-2`) |
 | **Epson** | EcoTank | **ET-2814** | Wi-Fi / Ethernet | IPPS (631, TLS) | ✅ Verified | Driverless PWG-Raster (`iso_a4_210x297mm`) |
-| **Epson** | EcoTank | ET-2820 / ET-2850 / ET-4800 / ET-4810 / L3150 | Wi-Fi / Ethernet | IPPS (631) | 🧪 Expected | Same IPP Everywhere path; DPI (`300`/`360`) and `srgb_8`/PDF/JPEG fallbacks negotiated automatically |
+| **Epson** | EcoTank | **ET-4810** | Wi-Fi | IPPS (631, TLS) | ✅ Verified | User report ([#2](https://github.com/umbette/nozzle-guardian/issues/2), 2026-12-01): "Everything looks good now" after the v1.2 PWG-Raster fixes (purges had printed only black before) |
+| **Epson** | EcoTank | ET-2820 / ET-2850 / ET-4800 / L3150 | Wi-Fi / Ethernet | IPPS (631) | 🧪 Expected | Same IPP Everywhere path; DPI (`300`/`360`) and `srgb_8`/PDF/JPEG fallbacks negotiated automatically |
 | **Epson** | EcoTank Photo (6-tank) | ET-8550 / ET-8500 / L8180 | Wi-Fi / Ethernet | IPPS (631) | ⚗️ Experimental | `cmyk6` / `pb_gy` patterns and `media-type` routing for Photo Black & Gray |
 | **Canon** | MegaTank | G3000 / G6000 series | Wi-Fi | IPP / AirPrint | 🧪 Expected | Thermal-head safety limits applied |
 | **Canon** | MegaTank | PIXMA G2770 / G2010 / G1010 | USB only | OS print spooler (`local://<queue>`) | ⚗️ Experimental | Through the desktop app + Canon driver |

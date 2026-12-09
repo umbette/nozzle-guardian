@@ -40,7 +40,7 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Unlimited printers and locations (home, office, studio)
   > • Workspace backup
   >
-  > **Compatibility:** Wi-Fi inkjet printers with AirPrint, Mopria or IPP Everywhere. Verified on Epson EcoTank ET-2810 and ET-2814; other Epson, Canon, HP and Brother models are expected to work. You can report your model from the app.
+  > **Compatibility:** Wi-Fi inkjet printers with AirPrint, Mopria or IPP Everywhere. Verified on Epson EcoTank ET-2810, ET-2814 and ET-4810; other Epson, Canon, HP and Brother models are expected to work. You can report your model from the app.
   >
   > **Privacy:** no account, no ads, no data collected. The app only talks to your printer on your local network. Open source.
 
@@ -69,7 +69,7 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Stampanti e luoghi illimitati (casa, ufficio, studio)
   > • Backup del workspace
   >
-  > **Compatibilità:** stampanti inkjet Wi-Fi con AirPrint, Mopria o IPP Everywhere. Verificata su Epson EcoTank ET-2810 ed ET-2814; gli altri modelli Epson, Canon, HP e Brother dovrebbero funzionare. Puoi segnalare il tuo modello dall'app.
+  > **Compatibilità:** stampanti inkjet Wi-Fi con AirPrint, Mopria o IPP Everywhere. Verificata su Epson EcoTank ET-2810, ET-2814 ed ET-4810; gli altri modelli Epson, Canon, HP e Brother dovrebbero funzionare. Puoi segnalare il tuo modello dall'app.
   >
   > **Privacy:** nessun account, nessuna pubblicità, nessun dato raccolto. L'app parla solo con la tua stampante sulla rete di casa. Open source.
 
@@ -98,7 +98,7 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Unbegrenzt Drucker und Orte (Zuhause, Büro, Studio)
   > • Workspace-Backup
   >
-  > **Kompatibilität:** WLAN-Tintenstrahldrucker mit AirPrint, Mopria oder IPP Everywhere. Geprüft mit Epson EcoTank ET-2810 und ET-2814; andere Modelle von Epson, Canon, HP und Brother sollten funktionieren. Ihr Modell können Sie direkt aus der App melden.
+  > **Kompatibilität:** WLAN-Tintenstrahldrucker mit AirPrint, Mopria oder IPP Everywhere. Geprüft mit Epson EcoTank ET-2810, ET-2814 und ET-4810; andere Modelle von Epson, Canon, HP und Brother sollten funktionieren. Ihr Modell können Sie direkt aus der App melden.
   >
   > **Datenschutz:** kein Konto, keine Werbung, keine Datenerhebung. Die App spricht nur im Heimnetz mit Ihrem Drucker. Open Source.
 
@@ -127,7 +127,7 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Imprimantes et lieux illimités (maison, bureau, studio)
   > • Sauvegarde de l'espace de travail
   >
-  > **Compatibilité :** imprimantes jet d'encre Wi-Fi avec AirPrint, Mopria ou IPP Everywhere. Vérifiée sur Epson EcoTank ET-2810 et ET-2814 ; les autres modèles Epson, Canon, HP et Brother devraient fonctionner. Vous pouvez signaler votre modèle depuis l'app.
+  > **Compatibilité :** imprimantes jet d'encre Wi-Fi avec AirPrint, Mopria ou IPP Everywhere. Vérifiée sur Epson EcoTank ET-2810, ET-2814 et ET-4810 ; les autres modèles Epson, Canon, HP et Brother devraient fonctionner. Vous pouvez signaler votre modèle depuis l'app.
   >
   > **Confidentialité :** aucun compte, aucune publicité, aucune donnée collectée. L'app ne parle qu'à votre imprimante sur le réseau local. Open source.
 
@@ -156,7 +156,7 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Impresoras y ubicaciones ilimitadas (casa, oficina, estudio)
   > • Copia de seguridad del espacio de trabajo
   >
-  > **Compatibilidad:** impresoras de inyección Wi-Fi con AirPrint, Mopria o IPP Everywhere. Verificada en Epson EcoTank ET-2810 y ET-2814; otros modelos de Epson, Canon, HP y Brother deberían funcionar. Puedes informar de tu modelo desde la app.
+  > **Compatibilidad:** impresoras de inyección Wi-Fi con AirPrint, Mopria o IPP Everywhere. Verificada en Epson EcoTank ET-2810, ET-2814 y ET-4810; otros modelos de Epson, Canon, HP y Brother deberían funcionar. Puedes informar de tu modelo desde la app.
   >
   > **Privacidad:** sin cuenta, sin anuncios, sin datos recopilados. La app solo habla con tu impresora en la red local. Código abierto.
 

@@ -133,24 +133,39 @@
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 - Dividere `NozzleGuardianViewModel.kt` (bassa priorità).
 
-## 3. Prossimi step
+## 3. Prossimi step — piano di visibilità (Android prima, iPhone rimandato)
 
-### Azioni che richiedono il tuo account/identità (non automatizzabili)
-1. Copiare `/opt/epson-guardian/signing/upload.jks` e `credentials.env` in Vaultwarden (serve la master password).
-2. Aprire l'account Google Play Console (25 $, verifica identità), creare l'app `com.umbette.nozzleguardian` con
-   Play App Signing, caricare `NozzleGuardian-Android-PlayStore.aab` dell'ultima release nel track **Closed testing**,
-   creare il prodotto `nozzle_guardian_pro_lifetime`, compilare Data Safety ("nessun dato raccolto") e
-   usare gli screenshot in `docs/play-store/`.
-3. Reclutare ≥12 tester per 14 giorni (bozze in `REDDIT_UPDATE_POSTS.md`, da pubblicare col tuo account Reddit).
+Il collo di bottiglia è il closed test: 12 tester per 14 giorni consecutivi prima di poter pubblicare.
+Le feste rallentano il reclutamento, quindi conviene partire subito. Post pronti in `docs/LAUNCH_KIT.md`.
 
-### Fase 2 — Google Play (2–4 settimane, il collo di bottiglia è il closed test)
-1. **Closed test 14 giorni con ≥12 tester** (obbligatorio per account personali nuovi): reclutare da r/printers / r/EcoTank
-   (bozze in `REDDIT_UPDATE_POSTS.md`) usando anche l'APK sideload.
-2. Produzione con rollout graduale (20% → 100%).
+### Fase 0 — Prerequisiti (tu, entro il 12 dicembre)
+1. Copiare `/opt/epson-guardian/signing/` (upload key + password) in Bitwarden.
+2. Account Google Play Console (25 $). La verifica dell'identità può richiedere alcuni giorni: è il primo passo.
+3. Creare l'app `com.umbette.nozzleguardian`, caricare l'AAB v1.6.6 nel track **Closed testing**, prodotto
+   `nozzle_guardian_pro_lifetime` a 4,99 €, Data Safety "nessun dato raccolto", scheda nelle 5 lingue
+   (`docs/GOOGLE_PLAY_RELEASE_GUIDE.md`), feature graphic `docs/play-store/feature-graphic.png` e screenshot.
+4. Creare un Google Group per i tester e collegarlo al closed test; annotare i due link (gruppo e opt-in).
 
-### Fase 3 — Altri canali (in parallelo)
-- **Home Assistant**: dopo qualche settimana stabile, proporre l'add-on ai community add-on.
+### Fase 1 — Reclutamento tester (12–19 dicembre)
+- Obiettivo 20 tester, perché qualcuno abbandona. Ordine: amici e famiglia (messaggio in italiano),
+  commento sul thread r/printers esistente, forum Home Assistant. Un canale al giorno, risposte entro 24 h.
+- Rispondere alle issue #1 (ET-8550) e #2 (ET-4810, confermata) con le bozze del kit.
+
+### Fase 2 — Closed test (circa 19 dicembre – 2 gennaio)
+- 14 giorni consecutivi. Claude: correzioni dalle segnalazioni, `COMPATIBILITY.md`, aggiornamenti sul track closed.
+
+### Fase 3 — Accesso alla produzione (circa 3–10 gennaio)
+- Richiesta dalla Console con il resoconto del test; la revisione di Google può richiedere fino a una settimana.
+
+### Fase 4 — Lancio pubblico (metà gennaio)
+- Rollout 20% → 100%. Show HN, r/androidapps, aggiornamento sul forum HA, scheda su AlternativeTo.
+
+### Fase 5 — Continuità
+- Ogni segnalazione di compatibilità: ringraziare, segnare il modello come verificato, citarlo nelle note di rilascio.
+- Dopo 30 giorni: chiedere recensioni ai tester soddisfatti. Prezzo a 5,99–6,99 € solo con Canon, HP e Brother verificate.
+
+### In parallelo, senza urgenza
+- **Home Assistant**: proporre l'add-on ai community add-on dopo qualche settimana stabile.
 - **Immagine daemon su GHCR** per passare `/opt/epson-guardian` da `build:` a `image:`.
-- **F-Droid**: possibile solo con una build flavour senza Play Billing.
-- **Desktop**: firma del codice (Windows Authenticode, notarizzazione Apple) per evitare gli avvisi di sicurezza.
-- **Compatibilità**: raccogliere report tramite l'issue template `hardware_report` e aggiornare `COMPATIBILITY.md`.
+- **Desktop**: firma del codice (Windows Authenticode, notarizzazione Apple).
+- **iPhone**: rimandato finché Android non mostra trazione.
