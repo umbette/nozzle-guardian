@@ -37,7 +37,7 @@
     <string name="purge_confirm_btn">Confirmer &amp; Imprimer : %1$s</string>
     <string name="surgical_clean_selected_btn">Nettoyer sélection (%1$d)</string>
     <string name="surgical_clear_btn">Effacer</string>
-    <string name="detail_schedule_card_title">Fréquence &amp; Seuil (Par Modèle)</string>
+    <string name="detail_schedule_card_title">Planification</string>
     <string name="detail_inactivity_threshold">Seuil d\'inactivité</string>
     <string name="detail_days_unit">%1$d jours</string>
     <string name="detail_recommended_days">Conseillé pour %1$s : tous les %2$d jours</string>
@@ -86,7 +86,7 @@
     <string name="home_location_ssid_label">SSID Wi-Fi (facultatif)</string>
     <string name="home_location_icon_label">Icône</string>
     <string name="home_empty_location_title">Aucune imprimante dans %1$s</string>
-    <string name="home_empty_location_body">Recherchez le Wi-Fi via mDNS ou ajoutez une imprimante manuellement pour ce lieu.</string>
+    <string name="home_empty_location_body">Cherchez sur votre Wi-Fi ou ajoutez une imprimante par son adresse IP.</string>
     <string name="home_discovered_title">Détectées sur le Wi-Fi</string>
     <string name="home_tap_to_configure">Ouvrir les détails</string>
     <string name="home_schedule_auto_days">Purge auto • tous les %1$d j</string>
@@ -157,7 +157,7 @@
     <string name="loc_icon_work">Bureau</string>
     <string name="loc_icon_studio">Studio</string>
     <string name="loc_icon_lab">Labo</string>
-    <string name="pro_free_summary">• Toujours gratuit : 1 imprimante, état IPP, rappels d\'inactivité, micro-purge manuelle &amp; matrice ciblée.</string>
+    <string name="pro_free_summary">• Toujours gratuit : 1 imprimante, vérification d\'état, rappels d\'inactivité, micro-purge manuelle et matrice chirurgicale.</string>
     <string name="pro_paid_summary">• Pro (achat unique à vie) : purge auto toutes les 12 h, scanner optique, imprimantes &amp; lieux Wi-Fi illimités, sauvegarde de l\'espace de travail.</string>
     <string name="pro_preview_title">Aperçu Pro (build sideload)</string>
     <string name="pro_preview_subtitle">Activez/désactivez pour tester localement les limites gratuites et toutes les fonctions Pro.</string>
@@ -199,21 +199,21 @@
     <string name="account_copy_json_btn">Copier le JSON</string>
     <string name="account_sync_now_btn">Synchroniser</string>
     <string name="about_tagline">Micro-purge typique : ≈0,004–0,008 ml (estimation) contre plusieurs millilitres pour un nettoyage de tête. Réutilisez la même feuille de brouillon de nombreuses fois.</string>
-    <string name="about_wifi_bullet">• Imprimantes Wi-Fi : détection mDNS automatique + IPP/PWG-Raster/SNMP/EWS direct.</string>
+    <string name="about_wifi_bullet">• Imprimantes Wi-Fi : détectées automatiquement sur votre réseau, sans pilote.</string>
     <string name="about_tanks_bullet">• 4 et 6 réservoirs : compatible EcoTank (ET-2810, ET-4810) et photo 6 réservoirs (ET-8550, L8180).</string>
     <string name="about_usb_bullet">• Imprimantes USB uniquement (ex. Canon G2770) : via l\'application de bureau Windows/macOS/Linux.</string>
     <string name="about_privacy_bullet">• Confidentialité : aucune télémétrie par défaut ; diagnostic anonyme facultatif sur opt-in.</string>
     <string name="about_license">• Licence : AGPL-3.0-only • Copyright © 2026 Umberto (umbette).</string>
     <string name="about_github_btn">Code source &amp; guides sur GitHub</string>
-    <string name="banner_scanning_mdns">Recherche d\'imprimantes Wi-Fi via mDNS…</string>
-    <string name="banner_mdns_none">Aucune imprimante trouvée via mDNS. Vous pouvez saisir l\'IP manuellement.</string>
-    <string name="banner_mdns_found">%1$s imprimante(s) IPP trouvée(s) sur le réseau local.</string>
+    <string name="banner_scanning_mdns">Recherche d\'imprimantes sur votre Wi-Fi…</string>
+    <string name="banner_mdns_none">Aucune imprimante trouvée. Vous pouvez saisir l\'adresse IP manuellement.</string>
+    <string name="banner_mdns_found">%1$s imprimante(s) trouvée(s) sur votre Wi-Fi.</string>
     <string name="banner_printer_added">Imprimante ajoutée : %1$s</string>
     <string name="banner_printer_updated">Imprimante active mise à jour : %1$s</string>
     <string name="banner_printer_saved">Réglages enregistrés (%1$s).</string>
     <string name="banner_printer_removed">Imprimante retirée.</string>
     <string name="banner_configure_first">Configurez d\'abord une imprimante.</string>
-    <string name="banner_checking_printer">Vérification de l\'état IPP / SNMP…</string>
+    <string name="banner_checking_printer">Vérification de l\'état de l\'imprimante…</string>
     <string name="banner_laser_safe">Imprimante laser/toner détectée (%1$s) : purges bloquées par sécurité.</string>
     <string name="banner_all_active">Tous les canaux d\'encre sont actifs dans le seuil de %1$s jours.</string>
     <string name="banner_purge_running">Envoi de la micro-purge %1$s…</string>
@@ -252,4 +252,13 @@
     <string name="home_idle_today">Utilisée aujourd\'hui • protégée</string>
     <string name="home_idle_days">Inactive %1$d j • prochaine purge dans %2$d j</string>
     <string name="home_idle_due">Inactive %1$d j • purge à faire</string>
+    <string name="nav_pro">Pro</string>
+    <string name="nav_settings">Réglages</string>
+    <string name="purge_tap_hint">Touchez un motif pour l\'imprimer. Vous pouvez annuler pendant 5 secondes.</string>
+    <string name="purge_countdown">%1$s : impression dans %2$d s…</string>
+    <string name="detail_advanced_title">Avancé : protocole, papier et réservoirs</string>
+    <string name="home_manage_locations">Lieux</string>
+    <string name="home_summary_title">Entretien jusqu\'ici</string>
+    <string name="home_summary_body">%1$d purges • ≈%2$s ml d\'encre utilisés • dernière : %3$s</string>
+    <string name="home_summary_never">Aucune purge pour l\'instant. Vous recevrez un rappel quand une imprimante reste inactive trop longtemps.</string>
 </resources>

@@ -94,6 +94,16 @@
 - Il risparmio d'inchiostro è ora etichettato "Potenziale" e dichiarato come ipotesi, non come misura.
   Rimosso il testo duplicato nella sezione di spurgo.
 
+### Fatto nella settima passata (2026-12-09) — v1.6.5 (UI/UX, seconda parte)
+- Navigazione in tre schede: **Stampanti / Pro / Impostazioni**. "Pro & Info" mescolava piano, privacy,
+  backup e informazioni sull'app.
+- **Spurgo in un tocco**: il pattern parte dopo un conto alla rovescia di 5 s con **Annulla** (verificato).
+- Porta, IPPS, formato, carta e serbatoi spostati in **Avanzate**. Il selettore della sede compare solo
+  se ce n'è più di una.
+- Riquadro "Sedi e stampanti" nascosto con una sola sede: resta il link "Sedi".
+- Riepilogo in home: numero di spurghi, inchiostro stimato e data dell'ultimo spurgo.
+- Gergo tolto dai testi visibili (mDNS, IPP/SNMP, PWG-Raster, "Per Model") in 5 lingue.
+
 ### Aperto
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 - Dividere `NozzleGuardianViewModel.kt` (bassa priorità).

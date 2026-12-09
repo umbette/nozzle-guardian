@@ -7,7 +7,7 @@
    - **Done (2026-12-08):** upload key generated (RSA 4096, alias `upload`) and stored with its passwords in `/opt/epson-guardian/signing/` (0600, included in the restic off-site backup); GitHub Secrets `NG_KEYSTORE_BASE64`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD` set. Also copy both files into Vaultwarden.
    - Upload key SHA-256: `D4:B7:16:F4:C7:26:A0:17:E9:7D:C7:72:8B:69:FD:5F:D6:F5:0D:E2:80:C6:93:0E:EF:22:E5:BD:E0:B8:DB:17`.
    - Opt in to **Play App Signing** when creating the app in Play Console.
-3. **Current Version**: `versionCode = 15`, `versionName = "1.6.4"`, `minSdk = 26`, `targetSdk = 36`.
+3. **Current Version**: `versionCode = 16`, `versionName = "1.6.5"`, `minSdk = 26`, `targetSdk = 36`.
 
 ---
 

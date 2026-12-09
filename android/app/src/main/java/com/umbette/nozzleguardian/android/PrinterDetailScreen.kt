@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Refresh
@@ -34,6 +36,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -42,6 +45,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -392,27 +396,43 @@ fun PrinterDetailScreen(
                     null -> null
                 }
 
-                Button(
-                    onClick = {
-                        selectedMode?.let { mode ->
-                            viewModel.triggerManualPurge(mode, profile.id)
-                            selectedMode = null
+                // One tap starts a 5 s countdown; the purge is sent unless the user cancels.
+                var secondsLeft by remember(profile.id) { mutableIntStateOf(0) }
+                LaunchedEffect(selectedMode) {
+                    val mode = selectedMode ?: return@LaunchedEffect
+                    for (s in PURGE_UNDO_SECONDS downTo 1) {
+                        secondsLeft = s
+                        kotlinx.coroutines.delay(1000)
+                    }
+                    viewModel.triggerManualPurge(mode, profile.id)
+                    selectedMode = null
+                }
+                if (selectedMode != null && selectedTitle != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                stringResource(R.string.purge_countdown, selectedTitle, secondsLeft),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AccentCyan,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = { selectedMode = null },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.height(40.dp),
+                            ) {
+                                Text(stringResource(R.string.cancel), fontWeight = FontWeight.SemiBold)
+                            }
                         }
-                    },
-                    enabled = canPurge && selectedMode != null,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                ) {
-                    Text(
-                        text = if (selectedTitle != null) {
-                            stringResource(R.string.purge_confirm_btn, selectedTitle)
-                        } else {
-                            stringResource(R.string.purge_select_hint)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                        LinearProgressIndicator(
+                            progress = { secondsLeft / PURGE_UNDO_SECONDS.toFloat() },
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                            color = AccentCyan,
+                            trackColor = CardBorder,
+                        )
+                    }
+                } else {
+                    Text(stringResource(R.string.purge_tap_hint), style = MaterialTheme.typography.bodySmall, color = TextMuted)
                 }
             }
 
@@ -496,33 +516,52 @@ fun PrinterDetailScreen(
 
         ModernCard {
             Text(stringResource(R.string.detail_tech_settings_title), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NgTextField(
-                    value = hostInput,
-                    onValueChange = { hostInput = it },
-                    label = stringResource(R.string.detail_ip_label),
-                    modifier = Modifier.weight(2.2f),
-                )
-                NgTextField(
-                    value = portInput,
-                    onValueChange = { portInput = it.filter { c -> c.isDigit() } },
-                    label = stringResource(R.string.detail_port_label),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.detail_ipps_tls), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = useTls, onCheckedChange = { useTls = it }, colors = switchColors)
-            }
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NgTextField(
+                value = hostInput,
+                onValueChange = { hostInput = it },
+                label = stringResource(R.string.detail_ip_label),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (ui.workspace.locations.size > 1) {
                 CompactSelector(
                     label = stringResource(R.string.detail_location_assign),
                     current = locationId,
                     options = ui.workspace.locations.map { it.id to it.name },
                     onSelect = { locationId = it },
                 )
+            }
+
+            // Protocol details are rarely needed: keep them out of the way.
+            var showAdvanced by remember(profile.id) { mutableStateOf(false) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { showAdvanced = !showAdvanced }
+                    .padding(vertical = 6.dp),
+            ) {
+                Text(stringResource(R.string.detail_advanced_title), style = MaterialTheme.typography.bodyMedium, color = AccentCyan, modifier = Modifier.weight(1f))
+                Icon(
+                    imageVector = if (showAdvanced) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = TextMuted,
+                )
+            }
+            if (showAdvanced) {
+                NgTextField(
+                    value = portInput,
+                    onValueChange = { portInput = it.filter { c -> c.isDigit() } },
+                    label = stringResource(R.string.detail_port_label),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.detail_ipps_tls), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = useTls, onCheckedChange = { useTls = it }, colors = switchColors)
+            }
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CompactSelector(
                     label = stringResource(R.string.detail_format_label),
                     current = preferredFormat,
@@ -558,6 +597,8 @@ fun PrinterDetailScreen(
                 )
             }
 
+            }
+
             Button(
                 onClick = {
                     viewModel.updatePrinterById(
@@ -581,3 +622,5 @@ fun PrinterDetailScreen(
         }
     }
 }
+
+private const val PURGE_UNDO_SECONDS = 5

@@ -35,7 +35,7 @@
     <string name="home_location_ssid_label">Wi-Fi SSID (optional)</string>
     <string name="home_location_icon_label">Place icon</string>
     <string name="home_empty_location_title">No printers in %1$s</string>
-    <string name="home_empty_location_body">Scan Wi-Fi with mDNS or add a printer manually for this location.</string>
+    <string name="home_empty_location_body">Search your Wi-Fi or add a printer by its IP address.</string>
     <string name="home_discover_mdns">Scan Wi-Fi</string>
     <string name="home_add_printer_manual">Add Printer</string>
     <string name="home_discovered_title">Discovered on Wi-Fi</string>
@@ -70,7 +70,7 @@
     <string name="surgical_clear_btn">Clear</string>
     <string name="subtab_clean_verify">Clean &amp; Verify</string>
     <string name="subtab_settings">Settings</string>
-    <string name="detail_schedule_card_title">Schedule &amp; Threshold (Per Model)</string>
+    <string name="detail_schedule_card_title">Schedule</string>
     <string name="detail_auto_purge_title">Automatic Background Purge</string>
     <string name="detail_auto_purge_subtitle">Checks every 12h on home Wi-Fi (free inactivity reminders included)</string>
     <string name="detail_inactivity_threshold">Inactivity threshold</string>
@@ -136,7 +136,7 @@
 
     <string name="pro_plan_active_title">Nozzle Guardian Pro (Lifetime)</string>
     <string name="pro_plan_free_title">Free Plan (Local)</string>
-    <string name="pro_free_summary">• Always free: 1 printer, IPP status checks, inactivity reminder alerts, manual micro-purge &amp; surgical matrix.</string>
+    <string name="pro_free_summary">• Always free: 1 printer, status checks, inactivity reminders, manual micro-purge &amp; surgical matrix.</string>
     <string name="pro_paid_summary">• Pro (One-Time Lifetime): Autonomous 12h auto-purge, Optical camera scanner, Unlimited printers &amp; Wi-Fi locations, Workspace backup.</string>
     <string name="pro_family_note">Pay once, no recurring monthly fees. One Pro device automatically protects your family\'s printer.</string>
     <string name="pro_preview_title">Pro Preview Mode (Sideload Build)</string>
@@ -197,22 +197,22 @@
     <string name="account_sync_now_btn">Sync Now</string>
 
     <string name="about_tagline">Typical micro-purge: ≈0.004–0.008 ml (estimate) vs millilitres for a head cleaning. Reuse the same scrap sheet many times.</string>
-    <string name="about_wifi_bullet">• Wi-Fi Printers: Automatic mDNS discovery + direct IPP/PWG-Raster/SNMP/EWS.</string>
+    <string name="about_wifi_bullet">• Wi-Fi printers: found automatically on your network, no drivers needed.</string>
     <string name="about_tanks_bullet">• 4-Tank &amp; 6-Tank Photo: Supports EcoTank (ET-2810, ET-4810) and 6-Tank Photo (ET-8550, L8180).</string>
     <string name="about_usb_bullet">• USB-Only Printers (e.g. Canon G2770): Connect via the 1-Click Desktop app on Windows/macOS/Linux.</string>
     <string name="about_privacy_bullet">• Privacy: Zero telemetry by default; optional anonymous Opt-In diagnostics only.</string>
     <string name="about_license">• Software License: AGPL-3.0-only • Copyright © 2026 Umberto (umbette).</string>
     <string name="about_github_btn">Source Code &amp; Guides on GitHub</string>
 
-    <string name="banner_scanning_mdns">Scanning Wi-Fi printers via mDNS…</string>
-    <string name="banner_mdns_none">No printers found via mDNS. You can enter the IP manually.</string>
-    <string name="banner_mdns_found">Found %1$s IPP printer(s) on your local network.</string>
+    <string name="banner_scanning_mdns">Searching for printers on your Wi-Fi…</string>
+    <string name="banner_mdns_none">No printers found. You can enter the IP address manually.</string>
+    <string name="banner_mdns_found">Found %1$s printer(s) on your Wi-Fi.</string>
     <string name="banner_printer_added">Printer added: %1$s</string>
     <string name="banner_printer_updated">Active printer updated: %1$s</string>
     <string name="banner_printer_saved">Settings saved (%1$s).</string>
     <string name="banner_printer_removed">Printer removed.</string>
     <string name="banner_configure_first">Configure a printer first.</string>
-    <string name="banner_checking_printer">Checking IPP / SNMP status…</string>
+    <string name="banner_checking_printer">Checking printer status…</string>
     <string name="banner_laser_safe">Laser/Toner printer detected (%1$s): purges blocked safely.</string>
     <string name="banner_all_active">All ink channels are active within the %1$s-day threshold.</string>
     <string name="banner_purge_running">Sending %1$s micro-purge…</string>
@@ -268,4 +268,13 @@
     <string name="home_idle_today">Used today • protected</string>
     <string name="home_idle_days">Idle %1$d d • next purge in %2$d d</string>
     <string name="home_idle_due">Idle %1$d d • purge due</string>
+    <string name="nav_pro">Pro</string>
+    <string name="nav_settings">Settings</string>
+    <string name="purge_tap_hint">Tap a pattern to print it. You can cancel within 5 seconds.</string>
+    <string name="purge_countdown">%1$s: printing in %2$d s…</string>
+    <string name="detail_advanced_title">Advanced: protocol, paper and tanks</string>
+    <string name="home_manage_locations">Locations</string>
+    <string name="home_summary_title">Maintenance so far</string>
+    <string name="home_summary_body">%1$d purges • ≈%2$s ml of ink used • last purge: %3$s</string>
+    <string name="home_summary_never">No purges yet. You will get a reminder when a printer sits idle too long.</string>
 </resources>

@@ -57,7 +57,7 @@ import com.umbette.nozzleguardian.engine.ProFeature
 import com.umbette.nozzleguardian.engine.WorkspaceEngine
 
 @Composable
-fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
+fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel, showPro: Boolean) {
     val context = LocalContext.current
     val activity = context as? Activity
     val clipboard = LocalClipboardManager.current
@@ -98,6 +98,8 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
         )
     }
 
+    // "Pro" tab: plan + ink totals. "Settings" tab: privacy, backup, about.
+    if (showPro) {
     // 1. Lifetime Pro Hero Card
     ModernCard(borderColor = if (ui.entitlement.isProActive) ProGold.copy(alpha = 0.5f) else CardBorder) {
         Row(
@@ -177,6 +179,9 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
             estimate = WorkspaceEngine.aggregateInkSavings(ui.workspace),
             title = stringResource(R.string.savings_total_title),
         )
+    }
+
+    return
     }
 
     // 2. Opt-In Telemetry ("Help us improve") — sideload/self-hosted builds only
@@ -358,7 +363,7 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
             NozzleGuardianLogo(size = 44.dp)
             Column {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
-                Text("v${BuildConfig.VERSION_NAME} • Driverless IPP / PWG-Raster", style = MaterialTheme.typography.bodySmall, color = AccentCyan)
+                Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = AccentCyan)
             }
         }
         Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodySmall, color = TextMuted)

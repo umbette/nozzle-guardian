@@ -26,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -181,8 +183,15 @@ fun NozzleGuardianApp(viewModel: NozzleGuardianViewModel) {
                     selected = activeTab == 1,
                     onClick = { activeTab = 1 },
                     colors = navColors,
-                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_pro_info), maxLines = 1) },
+                    icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_pro), maxLines = 1) },
+                )
+                NavigationBarItem(
+                    selected = activeTab == 2,
+                    onClick = { activeTab = 2 },
+                    colors = navColors,
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_settings), maxLines = 1) },
                 )
             }
         },
@@ -239,7 +248,7 @@ fun NozzleGuardianApp(viewModel: NozzleGuardianViewModel) {
                         HomeDashboardScreen(ui, viewModel)
                     }
                 } else {
-                    AccountProScreen(ui, viewModel)
+                    AccountProScreen(ui, viewModel, showPro = activeTab == 1)
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }

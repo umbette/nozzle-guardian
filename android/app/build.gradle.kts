@@ -12,8 +12,8 @@ android {
         applicationId = "com.umbette.nozzleguardian"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.6.4"
+        versionCode = 16
+        versionName = "1.6.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

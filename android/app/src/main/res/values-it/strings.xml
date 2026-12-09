@@ -35,8 +35,8 @@
     <string name="home_location_ssid_label">Wi-Fi SSID (opzionale)</string>
     <string name="home_location_icon_label">Icona luogo</string>
     <string name="home_empty_location_title">Nessuna stampante in %1$s</string>
-    <string name="home_empty_location_body">Cerca in Wi-Fi con mDNS o aggiungi una stampante manualmente per questo luogo.</string>
-    <string name="home_discover_mdns">Cerca mDNS</string>
+    <string name="home_empty_location_body">Cerca sulla tua Wi-Fi o aggiungi una stampante con il suo indirizzo IP.</string>
+    <string name="home_discover_mdns">Cerca Wi-Fi</string>
     <string name="home_add_printer_manual">Aggiungi IP</string>
     <string name="home_discovered_title">Trovate su Wi-Fi</string>
     <string name="home_tap_to_configure">Apri dettagli</string>
@@ -70,7 +70,7 @@
     <string name="surgical_clear_btn">Azzera</string>
     <string name="subtab_clean_verify">Pulizia &amp; Verifica</string>
     <string name="subtab_settings">Impostazioni</string>
-    <string name="detail_schedule_card_title">Frequenza &amp; Soglia (Per Modello)</string>
+    <string name="detail_schedule_card_title">Pianificazione</string>
     <string name="detail_auto_purge_title">Auto-spurgo automatico in background</string>
     <string name="detail_auto_purge_subtitle">Controllo ogni 12h sul Wi-Fi di casa (notifiche inattività incluse gratis)</string>
     <string name="detail_inactivity_threshold">Soglia inattività</string>
@@ -136,7 +136,7 @@
 
     <string name="pro_plan_active_title">Nozzle Guardian Pro (Lifetime)</string>
     <string name="pro_plan_free_title">Piano Free (Locale)</string>
-    <string name="pro_free_summary">• Gratis sempre: 1 stampante, verifica stato IPP, avvisi di inattività, spurgo manuale e matrice chirurgica.</string>
+    <string name="pro_free_summary">• Sempre gratis: 1 stampante, controllo dello stato, promemoria di inattività, micro-spurgo manuale e matrice chirurgica.</string>
     <string name="pro_paid_summary">• Pro (Lifetime Una Tantum): Auto-spurgo autonomo ogni 12h, Scanner ottico fotocamera, Stampanti &amp; Luoghi illimitati, Backup workspace.</string>
     <string name="pro_family_note">Paghi una sola volta, nessun abbonamento ricorrente. Un solo dispositivo Pro protegge in automatico la stampante di tutta la famiglia.</string>
     <string name="pro_preview_title">Anteprima Pro (Build Sideload)</string>
@@ -197,22 +197,22 @@
     <string name="account_sync_now_btn">Sincronizza ora</string>
 
     <string name="about_tagline">Micro-spurgo tipico: ≈0,004–0,008 ml (stima) contro i millilitri di una pulizia testina. Usa lo stesso foglio di scarto molte volte.</string>
-    <string name="about_wifi_bullet">• Stampanti Wi-Fi: scoperta mDNS automatica + IPP/PWG-Raster/SNMP/EWS diretto.</string>
+    <string name="about_wifi_bullet">• Stampanti Wi-Fi: trovate automaticamente sulla tua rete, senza driver.</string>
     <string name="about_tanks_bullet">• 4-Tank &amp; 6-Tank Photo: supporta EcoTank (ET-2810, ET-4810) e Claria 6-Tank (ET-8550, L8180).</string>
     <string name="about_usb_bullet">• Stampanti solo USB (es. Canon G2770): collega la stampante al PC con l\'app Desktop 1-Click per Windows/macOS/Linux.</string>
     <string name="about_privacy_bullet">• Privacy: Zero telemetria di default; solo diagnostica anonima opzionale su tua scelta.</string>
     <string name="about_license">• Licenza Software: AGPL-3.0-only • Copyright © 2026 Umberto (umbette).</string>
     <string name="about_github_btn">Codice Sorgente &amp; Guide su GitHub</string>
 
-    <string name="banner_scanning_mdns">Ricerca stampanti Wi-Fi via mDNS…</string>
-    <string name="banner_mdns_none">Nessuna stampante rilevata via mDNS. Puoi inserire l\'IP manualmente.</string>
-    <string name="banner_mdns_found">Trovate %1$s stampanti IPP sulla rete locale.</string>
+    <string name="banner_scanning_mdns">Cerco stampanti sulla tua Wi-Fi…</string>
+    <string name="banner_mdns_none">Nessuna stampante trovata. Puoi inserire l\'indirizzo IP a mano.</string>
+    <string name="banner_mdns_found">Stampanti trovate sulla tua Wi-Fi: %1$s.</string>
     <string name="banner_printer_added">Stampante aggiunta: %1$s</string>
     <string name="banner_printer_updated">Stampante attiva aggiornata: %1$s</string>
     <string name="banner_printer_saved">Impostazioni salvate (%1$s).</string>
     <string name="banner_printer_removed">Stampante rimossa.</string>
     <string name="banner_configure_first">Configura prima una stampante.</string>
-    <string name="banner_checking_printer">Verifica stato IPP / SNMP in corso…</string>
+    <string name="banner_checking_printer">Controllo lo stato della stampante…</string>
     <string name="banner_laser_safe">Stampante Laser/Toner rilevata (%1$s): spurghi bloccati per sicurezza.</string>
     <string name="banner_all_active">Tutti i canali risultano attivi entro la soglia di %1$s giorni.</string>
     <string name="banner_purge_running">Invio micro-spurgo %1$s…</string>
@@ -268,4 +268,13 @@
     <string name="home_idle_today">Usata oggi • protetta</string>
     <string name="home_idle_days">Ferma da %1$d g • prossimo spurgo tra %2$d g</string>
     <string name="home_idle_due">Ferma da %1$d g • spurgo da fare</string>
+    <string name="nav_pro">Pro</string>
+    <string name="nav_settings">Impostazioni</string>
+    <string name="purge_tap_hint">Tocca un pattern per stamparlo. Puoi annullare entro 5 secondi.</string>
+    <string name="purge_countdown">%1$s: stampa tra %2$d s…</string>
+    <string name="detail_advanced_title">Avanzate: protocollo, carta e serbatoi</string>
+    <string name="home_manage_locations">Sedi</string>
+    <string name="home_summary_title">Manutenzione finora</string>
+    <string name="home_summary_body">%1$d spurghi • ≈%2$s ml d\'inchiostro usati • ultimo: %3$s</string>
+    <string name="home_summary_never">Nessuno spurgo per ora. Riceverai un promemoria quando una stampante resta ferma troppo a lungo.</string>
 </resources>

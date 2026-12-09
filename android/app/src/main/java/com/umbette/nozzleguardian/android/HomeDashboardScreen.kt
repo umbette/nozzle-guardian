@@ -62,6 +62,7 @@ import com.umbette.nozzleguardian.engine.PrinterKind
 import com.umbette.nozzleguardian.engine.PrinterProfile
 import com.umbette.nozzleguardian.engine.PrinterStatus
 import com.umbette.nozzleguardian.engine.ProFeature
+import com.umbette.nozzleguardian.engine.WorkspaceEngine
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,8 +121,8 @@ fun HomeDashboardScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
         )
     }
 
-    // 1. Locations Bar + Manage Action
-    ModernCard {
+    // 1. Locations Bar + Manage Action (only once there is more than one location)
+    if (ui.workspace.locations.size > 1) ModernCard {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -316,6 +317,24 @@ fun HomeDashboardScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
     }
 
     // 3. Discovered Wi-Fi Printers Card
+    if (ui.workspace.printers.isNotEmpty()) {
+        MaintenanceSummaryCard(ui)
+    }
+    if (ui.workspace.locations.size <= 1) {
+        TextButton(
+            onClick = {
+                viewModel.refreshCurrentLan()
+                editingLocation = null
+                showLocationSheet = true
+            },
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+        ) {
+            Icon(Icons.Filled.Settings, contentDescription = null, tint = TextMuted, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.home_manage_locations), color = TextMuted, fontSize = 12.sp)
+        }
+    }
+
     // Hide printers that are already protected (same host), so "Protect" only shows new ones.
     val configuredHosts = ui.workspace.printers.map { it.state.printerHost.trim().lowercase() }.toSet()
     val newDiscovered = ui.discovered.filterNot { it.host.trim().lowercase() in configuredHosts }
@@ -761,4 +780,35 @@ private fun IdleStatusLine(profile: PrinterProfile) {
         else -> stringResource(R.string.home_idle_days, idleDays, threshold - idleDays) to TextMuted
     }
     Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+
+/** What the app has done so far, so its value is visible without opening each printer. */
+@Composable
+private fun MaintenanceSummaryCard(ui: MainUiState) {
+    val inkjets = ui.workspace.printers.filter { it.state.lastPrinterKind != PrinterKind.LASER }
+    if (inkjets.isEmpty()) return
+    val est = WorkspaceEngine.aggregateInkSavings(ui.workspace)
+    val lastPurge = inkjets.flatMap { listOf(it.state.lastMonoPurgeIso, it.state.lastColorPurgeIso) }
+        .mapNotNull { iso -> iso?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } }
+        .maxOrNull()
+    ModernCard {
+        Text(stringResource(R.string.home_summary_title), style = MaterialTheme.typography.titleSmall)
+        if (est.microPurgesCount + est.surgicalCleansCount == 0 || lastPurge == null) {
+            Text(stringResource(R.string.home_summary_never), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+        } else {
+            val date = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .format(lastPurge.atZone(java.time.ZoneId.systemDefault()))
+            Text(
+                stringResource(
+                    R.string.home_summary_body,
+                    est.microPurgesCount + est.surgicalCleansCount,
+                    String.format(java.util.Locale.getDefault(), "%.3f", est.usedMl),
+                    date,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextPrimary,
+            )
+        }
+    }
 }
