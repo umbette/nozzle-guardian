@@ -137,7 +137,7 @@
     <string name="pro_plan_active_title">Nozzle Guardian Pro (Lifetime)</string>
     <string name="pro_plan_free_title">Piano Free (Locale)</string>
     <string name="pro_free_summary">• Gratis sempre: 1 stampante, verifica stato IPP, avvisi di inattività, spurgo manuale e matrice chirurgica.</string>
-    <string name="pro_paid_summary">• Pro (Lifetime Una Tantum): Auto-spurgo autonomo ogni 12h, Scanner ottico fotocamera, Stampanti &amp; Luoghi illimitati, Sync.</string>
+    <string name="pro_paid_summary">• Pro (Lifetime Una Tantum): Auto-spurgo autonomo ogni 12h, Scanner ottico fotocamera, Stampanti &amp; Luoghi illimitati, Backup workspace.</string>
     <string name="pro_family_note">Paghi una sola volta, nessun abbonamento ricorrente. Un solo dispositivo Pro protegge in automatico la stampante di tutta la famiglia.</string>
     <string name="pro_preview_title">Anteprima Pro (Build Sideload)</string>
     <string name="pro_preview_subtitle">Attiva/disattiva per testare sia i blocchi Free sia tutte le funzioni Pro in locale.</string>
@@ -151,7 +151,7 @@
     <string name="paywall_benefit_auto">• Auto-spurgo silenzioso in background sul Wi-Fi di casa</string>
     <string name="paywall_benefit_scanner">• Scanner ottico fotocamera &amp; target chirurgico</string>
     <string name="paywall_benefit_multi">• Stampanti e Luoghi illimitati (Casa / Ufficio)</string>
-    <string name="paywall_benefit_sync">• Backup e sincronizzazione tra dispositivi</string>
+    <string name="paywall_benefit_sync">• Backup del workspace (export JSON)</string>
     <string name="paywall_activate_preview">Attiva Anteprima Pro (Test Sideload)</string>
 
     <string name="feature_auto_purge_title">Auto-spurgo automatico</string>
@@ -259,4 +259,6 @@
     <string name="savings_formula_note">Stima su ~0,006 ml a micro-spurgo (~0,002 ml/ugello chirurgico) contro ~3 ml pulizia standard (8–15 ml Power Clean). Zero inchiostro nello scarico interno.</string>
     <string name="account_backup_title">Backup Workspace</string>
     <string name="account_backup_note">Copia stampanti, luoghi e regole in JSON per conservarne un backup locale. Nessun dato viene caricato online.</string>
+    <string name="about_privacy_bullet_play">• Privacy: nessuna telemetria e nessun account. Solo traffico Wi-Fi locale verso la stampante.</string>
+    <string name="pro_billing_unavailable_play">Google Play Billing al momento non è disponibile. Controlla la connessione e riprova.</string>
 </resources>

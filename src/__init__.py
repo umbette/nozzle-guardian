@@ -12,7 +12,7 @@ from .scanner import analyze_nozzle_sheet
 from .daemon import NozzleGuardianDaemon
 from .ipp import discover_printers
 
-__version__ = "1.6.1"
+__version__ = "1.6.2"
 
 __all__ = [
     "UniversalPrinterClient",

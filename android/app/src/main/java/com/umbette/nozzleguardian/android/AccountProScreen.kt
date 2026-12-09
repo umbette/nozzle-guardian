@@ -141,7 +141,8 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
         val billingText = when (ui.billing.statusKind) {
             BillingStatusKind.ACTIVE_PRO -> stringResource(R.string.pro_billing_active, ui.billing.activeProductId ?: "lifetime")
             BillingStatusKind.READY -> stringResource(R.string.pro_billing_ready)
-            BillingStatusKind.SIDELOAD, BillingStatusKind.UNAVAILABLE_PLAY, BillingStatusKind.INIT -> stringResource(R.string.pro_billing_unavailable)
+            BillingStatusKind.SIDELOAD -> stringResource(R.string.pro_billing_unavailable)
+            BillingStatusKind.UNAVAILABLE_PLAY, BillingStatusKind.INIT -> stringResource(R.string.pro_billing_unavailable_play)
         }
         Text(billingText, style = MaterialTheme.typography.bodySmall, color = TextMuted)
 
@@ -364,7 +365,7 @@ fun AccountProScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
         Text(stringResource(R.string.about_wifi_bullet), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.about_tanks_bullet), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.about_usb_bullet), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.about_privacy_bullet), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(if (BuildConfig.SELF_HOSTED_SYNC) R.string.about_privacy_bullet else R.string.about_privacy_bullet_play), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.about_license), style = MaterialTheme.typography.bodySmall, color = TextMuted)
         OutlinedButton(
             onClick = {

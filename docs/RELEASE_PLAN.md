@@ -55,27 +55,36 @@
 - **GitHub Pages** attivo da `/docs`: privacy `https://umbette.github.io/nozzle-guardian/privacy/`, termini `/terms/`.
   Placeholder email sostituito con contatto via GitHub Issues / Security Advisories.
 
+### Fatto nella quarta passata (2026-12-09) — v1.6.2
+- **Build release R8 testata su emulatore Android 15 (Play Store image, KVM sul server)**: avvio senza crash,
+  stampante reale Epson ET-2810 aggiunta via IP → stato ONLINE e contatori letti via IPPS.
+  Installazione simulata da Play Store (`-i com.android.vending`): Play Billing inizializzato, nessun crash,
+  piano Free. Corretti 3 testi della build Play che citavano sync/Pro Preview inesistenti.
+  Verificato che la build debug/sideload mostra ancora telemetria e server personale.
+- **Add-on HA testato con immagine GHCR 1.6.1** simulando il Supervisor (`/data/options.json`, `SUPERVISOR_TOKEN`,
+  header ingress): legge le opzioni, vede la stampante reale, dashboard via ingress ok, accesso diretto → 401,
+  stato persistito in `/data/nozzle-guardian`.
+- **Screenshot per Play Store** (1080×1920) in `docs/play-store/`.
+- Android SDK + emulatore installati in `~/android-sdk` (AVD `ngtest`) per test futuri.
+
 ### Aperto
 - `main.py` da ~1100 righe con l'HTML inline: spostare il template in un file statico.
-- L'APK sideload allegato alle release è la variante debug (la release R8 non è mai stata testata su device).
-- Add-on HA non ancora provato su un'istanza HA OS/Supervised.
+- Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 
 ## 3. Prossimi step
 
-### Azioni manuali (solo tu puoi farle)
-1. Copiare `/opt/epson-guardian/signing/upload.jks` e `credentials.env` in Vaultwarden.
-2. Aprire l'account Google Play Console (25 $), creare l'app `com.umbette.nozzleguardian` con Play App Signing,
-   caricare `NozzleGuardian-Android-PlayStore.aab` della release v1.6.1 nel track **Closed testing**.
-3. Reclutare ≥12 tester per 14 giorni (bozze in `REDDIT_UPDATE_POSTS.md`).
-4. Installare un APK release su un telefono e verificare che R8 non rompa nulla (scan, purge, billing).
+### Azioni che richiedono il tuo account/identità (non automatizzabili)
+1. Copiare `/opt/epson-guardian/signing/upload.jks` e `credentials.env` in Vaultwarden (serve la master password).
+2. Aprire l'account Google Play Console (25 $, verifica identità), creare l'app `com.umbette.nozzleguardian` con
+   Play App Signing, caricare `NozzleGuardian-Android-PlayStore.aab` dell'ultima release nel track **Closed testing**,
+   creare il prodotto `nozzle_guardian_pro_lifetime`, compilare Data Safety ("nessun dato raccolto") e
+   usare gli screenshot in `docs/play-store/`.
+3. Reclutare ≥12 tester per 14 giorni (bozze in `REDDIT_UPDATE_POSTS.md`, da pubblicare col tuo account Reddit).
 
 ### Fase 2 — Google Play (2–4 settimane, il collo di bottiglia è il closed test)
-1. Testare su un device la variante release (R8) e allegarla al posto della debug.
-2. Play Console: scheda (testi già pronti in `GOOGLE_PLAY_RELEASE_GUIDE.md`), prodotto `nozzle_guardian_pro_lifetime`,
-   modulo Data Safety, screenshot.
-3. **Closed test 14 giorni con ≥12 tester** (obbligatorio per account personali nuovi): reclutare da r/printers / r/EcoTank
+1. **Closed test 14 giorni con ≥12 tester** (obbligatorio per account personali nuovi): reclutare da r/printers / r/EcoTank
    (bozze in `REDDIT_UPDATE_POSTS.md`) usando anche l'APK sideload.
-4. Produzione con rollout graduale (20% → 100%).
+2. Produzione con rollout graduale (20% → 100%).
 
 ### Fase 3 — Altri canali (in parallelo)
 - **Home Assistant**: dopo qualche settimana stabile, proporre l'add-on ai community add-on.
