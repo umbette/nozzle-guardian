@@ -137,7 +137,7 @@
     <string name="pro_plan_active_title">Nozzle Guardian Pro (Lifetime)</string>
     <string name="pro_plan_free_title">Piano Free (Locale)</string>
     <string name="pro_free_summary">• Sempre gratis: 1 stampante, controllo dello stato, promemoria di inattività, micro-spurgo manuale e matrice chirurgica.</string>
-    <string name="pro_paid_summary">• Pro (Lifetime Una Tantum): Auto-spurgo autonomo ogni 12h, Scanner ottico fotocamera, Stampanti &amp; Luoghi illimitati, Backup workspace.</string>
+    <string name="pro_paid_summary">• Pro (una tantum, per sempre): spurgo automatico quando la stampante resta ferma, scanner ottico con fotocamera, stampanti e luoghi illimitati, backup del workspace.</string>
     <string name="pro_family_note">Paghi una sola volta, nessun abbonamento ricorrente. Un solo dispositivo Pro protegge in automatico la stampante di tutta la famiglia.</string>
     <string name="pro_preview_title">Anteprima Pro (Build Sideload)</string>
     <string name="pro_preview_subtitle">Attiva/disattiva per testare sia i blocchi Free sia tutte le funzioni Pro in locale.</string>
@@ -148,14 +148,14 @@
     <string name="pro_billing_active">Licenza Pro Lifetime attiva (%1$s)</string>
     <string name="paywall_unlock_prefix">Sblocca %1$s</string>
     <string name="paywall_lifetime_tagline">Acquisto unico Lifetime — nessun abbonamento.</string>
-    <string name="paywall_benefit_auto">• Auto-spurgo silenzioso in background sul Wi-Fi di casa</string>
+    <string name="paywall_benefit_auto">• Spurgo automatico quando la stampante resta ferma troppo (controllo ogni 12 h sul Wi-Fi di casa)</string>
     <string name="paywall_benefit_scanner">• Scanner ottico fotocamera &amp; target chirurgico</string>
     <string name="paywall_benefit_multi">• Stampanti e Luoghi illimitati (Casa / Ufficio)</string>
     <string name="paywall_benefit_sync">• Backup del workspace (export JSON)</string>
     <string name="paywall_activate_preview">Attiva Anteprima Pro (Test Sideload)</string>
 
     <string name="feature_auto_purge_title">Auto-spurgo automatico</string>
-    <string name="feature_auto_purge_desc">Controllo inattività ogni 12h e micro-spurgo autonomo in background via WorkManager.</string>
+    <string name="feature_auto_purge_desc">Controlla i giorni di inattività ogni 12 h e stampa una piccola striscia di spurgo solo quando serve.</string>
     <string name="feature_camera_title">Scanner ottico fotocamera</string>
     <string name="feature_camera_desc">Rilevamento automatico gradini mancanti dalle foto del foglio test.</string>
     <string name="feature_multi_title">Multi-stampante &amp; Luoghi</string>

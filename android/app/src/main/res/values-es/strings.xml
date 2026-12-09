@@ -164,7 +164,7 @@
     <string name="loc_icon_studio">Estudio</string>
     <string name="loc_icon_lab">Laboratorio</string>
     <string name="pro_free_summary">• Siempre gratis: 1 impresora, comprobación de estado, recordatorios de inactividad, micropurga manual y matriz quirúrgica.</string>
-    <string name="pro_paid_summary">• Pro (pago único de por vida): purga automática cada 12 h, escáner óptico, impresoras y ubicaciones Wi-Fi ilimitadas, copia de seguridad del espacio de trabajo.</string>
+    <string name="pro_paid_summary">• Pro (pago único de por vida): purga automática cuando la impresora está parada, escáner óptico, impresoras y ubicaciones Wi-Fi ilimitadas, copia de seguridad del espacio de trabajo.</string>
     <string name="pro_preview_title">Vista previa Pro (build sideload)</string>
     <string name="pro_preview_subtitle">Actívala o desactívala para probar localmente los límites gratuitos y todas las funciones Pro.</string>
     <string name="pro_billing_unavailable">Play Billing no disponible (sideload o sin conexión). Usa la vista previa Pro de arriba para probar.</string>
@@ -172,13 +172,13 @@
     <string name="pro_billing_active">Licencia Pro de por vida activa (%1$s)</string>
     <string name="paywall_unlock_prefix">Desbloquear %1$s</string>
     <string name="paywall_lifetime_tagline">Pago único de por vida, sin suscripciones.</string>
-    <string name="paywall_benefit_auto">• Purga automática silenciosa en el Wi-Fi de casa</string>
+    <string name="paywall_benefit_auto">• Purga automática cuando la impresora lleva demasiado tiempo parada (comprobación cada 12 h en el Wi-Fi de casa)</string>
     <string name="paywall_benefit_scanner">• Escáner óptico y objetivo dirigido automático</string>
     <string name="paywall_benefit_multi">• Impresoras ilimitadas agrupadas por Casa / Oficina</string>
     <string name="paywall_benefit_sync">• Copia de seguridad del espacio de trabajo (exportación JSON)</string>
     <string name="paywall_activate_preview">Activar vista previa Pro (prueba sideload)</string>
     <string name="feature_auto_purge_title">Purga automática en segundo plano</string>
-    <string name="feature_auto_purge_desc">Comprobación silenciosa de inactividad cada 12 h y micropurga con WorkManager.</string>
+    <string name="feature_auto_purge_desc">Comprueba los días de inactividad cada 12 h e imprime una pequeña franja de purga solo cuando hace falta.</string>
     <string name="feature_camera_title">Escáner óptico</string>
     <string name="feature_camera_desc">Detecta automáticamente los escalones de boquillas que faltan en fotos de la hoja de prueba.</string>
     <string name="feature_multi_title">Varias impresoras y ubicaciones</string>

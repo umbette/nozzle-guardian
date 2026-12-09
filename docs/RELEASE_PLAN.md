@@ -120,6 +120,14 @@
   (modello, formati, protocollo; niente IP). Modulo issue riscritto per tutte le marche.
 - Verificato in emulatore: scoperta dell'ET-2810 reale, classificazione, apertura del modulo. Nessuno spurgo inviato.
 
+### Marketing e prezzo (2026-12-09, dopo la v1.6.6)
+- Modello confermato: freemium + Pro una tantum a **4,99 €** (mai sotto 3,99 €; 5,99–6,99 € dopo verifiche
+  multi-marca e dati di efficacia). Scartati il pagamento anticipato e l'abbonamento.
+- Scheda Play riscritta in 5 lingue (`docs/GOOGLE_PLAY_RELEASE_GUIDE.md`): niente promesse assolute, livelli
+  d'inchiostro "quando la stampante li fornisce", auto-spurgo descritto per quello che fa, niente gergo,
+  messaggio sulla protezione della testina invece che sul risparmio d'inchiostro.
+- Testi Pro in app corretti in 5 lingue (niente "silenzioso", niente "ogni 12 h" come frequenza di stampa).
+
 ### Aperto
 - Raccogliere segnalazioni reali per Canon, HP e Brother (oggi solo Epson verificata).
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.

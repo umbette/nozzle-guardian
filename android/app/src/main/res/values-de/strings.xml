@@ -158,7 +158,7 @@
     <string name="loc_icon_studio">Studio</string>
     <string name="loc_icon_lab">Labor</string>
     <string name="pro_free_summary">• Immer kostenlos: 1 Drucker, Statusprüfung, Inaktivitäts-Erinnerungen, manuelle Mikro-Spülung &amp; chirurgische Matrix.</string>
-    <string name="pro_paid_summary">• Pro (einmalig, lebenslang): automatische Spülung alle 12 h, optischer Kamerascanner, unbegrenzt Drucker &amp; WLAN-Orte, Workspace-Backup.</string>
+    <string name="pro_paid_summary">• Pro (einmalig, lebenslang): automatische Spülung bei längerer Druckpause, optischer Kamerascanner, unbegrenzt Drucker &amp; WLAN-Orte, Workspace-Backup.</string>
     <string name="pro_preview_title">Pro-Vorschau (Sideload-Build)</string>
     <string name="pro_preview_subtitle">Ein-/ausschalten, um Free-Sperren und alle Pro-Funktionen lokal zu testen.</string>
     <string name="pro_billing_unavailable">Play Billing nicht verfügbar (Sideload oder offline). Zum Testen die Pro-Vorschau oben verwenden.</string>
@@ -166,13 +166,13 @@
     <string name="pro_billing_active">Lifetime-Pro-Lizenz aktiv (%1$s)</string>
     <string name="paywall_unlock_prefix">%1$s freischalten</string>
     <string name="paywall_lifetime_tagline">Einmaliger Kauf, lebenslang – kein Abo.</string>
-    <string name="paywall_benefit_auto">• Stille automatische Spülung im Heim-WLAN</string>
+    <string name="paywall_benefit_auto">• Automatische Spülung, wenn der Drucker zu lange unbenutzt ist (Prüfung alle 12 h im Heim-WLAN)</string>
     <string name="paywall_benefit_scanner">• Optischer Kamerascanner &amp; automatisches Ziel</string>
     <string name="paywall_benefit_multi">• Unbegrenzt Drucker, nach Zuhause / Büro gruppiert</string>
     <string name="paywall_benefit_sync">• Workspace-Backup (JSON-Export)</string>
     <string name="paywall_activate_preview">Pro-Vorschau aktivieren (Sideload-Test)</string>
     <string name="feature_auto_purge_title">Automatische Spülung im Hintergrund</string>
-    <string name="feature_auto_purge_desc">Stille 12-h-Inaktivitätsprüfung und Mikro-Spülung über WorkManager.</string>
+    <string name="feature_auto_purge_desc">Prüft alle 12 h die Ruhetage und druckt nur bei Bedarf einen kleinen Spülstreifen.</string>
     <string name="feature_camera_title">Optischer Kamerascanner</string>
     <string name="feature_camera_desc">Fehlende Düsenstufen automatisch aus Fotos des Testblatts erkennen.</string>
     <string name="feature_multi_title">Mehrere Drucker &amp; Orte</string>

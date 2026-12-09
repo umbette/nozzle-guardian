@@ -137,7 +137,7 @@
     <string name="pro_plan_active_title">Nozzle Guardian Pro (Lifetime)</string>
     <string name="pro_plan_free_title">Free Plan (Local)</string>
     <string name="pro_free_summary">• Always free: 1 printer, status checks, inactivity reminders, manual micro-purge &amp; surgical matrix.</string>
-    <string name="pro_paid_summary">• Pro (One-Time Lifetime): Autonomous 12h auto-purge, Optical camera scanner, Unlimited printers &amp; Wi-Fi locations, Workspace backup.</string>
+    <string name="pro_paid_summary">• Pro (one-time, lifetime): automatic purge when the printer sits idle, optical camera scanner, unlimited printers &amp; Wi-Fi locations, workspace backup.</string>
     <string name="pro_family_note">Pay once, no recurring monthly fees. One Pro device automatically protects your family\'s printer.</string>
     <string name="pro_preview_title">Pro Preview Mode (Sideload Build)</string>
     <string name="pro_preview_subtitle">Toggle on/off to test both Free locks and all Pro features locally.</string>
@@ -148,14 +148,14 @@
     <string name="pro_billing_active">Lifetime Pro license active (%1$s)</string>
     <string name="paywall_unlock_prefix">Unlock %1$s</string>
     <string name="paywall_lifetime_tagline">One-time Lifetime purchase — no subscriptions.</string>
-    <string name="paywall_benefit_auto">• Silent background auto-purge on home Wi-Fi</string>
+    <string name="paywall_benefit_auto">• Automatic purge when the printer has been idle too long (checked every 12 h on home Wi-Fi)</string>
     <string name="paywall_benefit_scanner">• Optical camera scanner &amp; auto surgical target</string>
     <string name="paywall_benefit_multi">• Unlimited printers grouped by Home / Office Wi-Fi</string>
     <string name="paywall_benefit_sync">• Workspace backup (JSON export)</string>
     <string name="paywall_activate_preview">Enable Pro Preview (Sideload Test)</string>
 
     <string name="feature_auto_purge_title">Automatic Background Purge</string>
-    <string name="feature_auto_purge_desc">Silent 12h dormancy checks and micro-purge via WorkManager.</string>
+    <string name="feature_auto_purge_desc">Checks idle days every 12 h and prints a small purge stripe only when needed.</string>
     <string name="feature_camera_title">Optical Camera Scanner</string>
     <string name="feature_camera_desc">Detect missing nozzle steps automatically from test-sheet photos.</string>
     <string name="feature_multi_title">Multi-Printer &amp; Locations</string>

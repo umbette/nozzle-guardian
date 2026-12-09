@@ -158,7 +158,7 @@
     <string name="loc_icon_studio">Studio</string>
     <string name="loc_icon_lab">Labo</string>
     <string name="pro_free_summary">• Toujours gratuit : 1 imprimante, vérification d\'état, rappels d\'inactivité, micro-purge manuelle et matrice chirurgicale.</string>
-    <string name="pro_paid_summary">• Pro (achat unique à vie) : purge auto toutes les 12 h, scanner optique, imprimantes &amp; lieux Wi-Fi illimités, sauvegarde de l\'espace de travail.</string>
+    <string name="pro_paid_summary">• Pro (achat unique à vie) : purge automatique quand l\'imprimante reste inactive, scanner optique, imprimantes &amp; lieux Wi-Fi illimités, sauvegarde de l\'espace de travail.</string>
     <string name="pro_preview_title">Aperçu Pro (build sideload)</string>
     <string name="pro_preview_subtitle">Activez/désactivez pour tester localement les limites gratuites et toutes les fonctions Pro.</string>
     <string name="pro_billing_unavailable">Play Billing indisponible (sideload ou hors ligne). Utilisez l\'aperçu Pro ci-dessus pour tester.</string>
@@ -166,13 +166,13 @@
     <string name="pro_billing_active">Licence Pro à vie active (%1$s)</string>
     <string name="paywall_unlock_prefix">Débloquer %1$s</string>
     <string name="paywall_lifetime_tagline">Achat unique à vie — sans abonnement.</string>
-    <string name="paywall_benefit_auto">• Purge automatique silencieuse sur le Wi-Fi de la maison</string>
+    <string name="paywall_benefit_auto">• Purge automatique quand l\'imprimante reste trop longtemps inactive (contrôle toutes les 12 h sur le Wi-Fi de la maison)</string>
     <string name="paywall_benefit_scanner">• Scanner optique &amp; cible ciblée automatique</string>
     <string name="paywall_benefit_multi">• Imprimantes illimitées, groupées par Maison / Bureau</string>
     <string name="paywall_benefit_sync">• Sauvegarde de l\'espace de travail (export JSON)</string>
     <string name="paywall_activate_preview">Activer l\'aperçu Pro (test sideload)</string>
     <string name="feature_auto_purge_title">Purge automatique en arrière-plan</string>
-    <string name="feature_auto_purge_desc">Contrôle d\'inactivité silencieux toutes les 12 h et micro-purge via WorkManager.</string>
+    <string name="feature_auto_purge_desc">Vérifie les jours d\'inactivité toutes les 12 h et n\'imprime une petite bande de purge que si nécessaire.</string>
     <string name="feature_camera_title">Scanner optique</string>
     <string name="feature_camera_desc">Détecte automatiquement les paliers de buses manquants sur les photos de la feuille de test.</string>
     <string name="feature_multi_title">Multi-imprimantes &amp; lieux</string>
