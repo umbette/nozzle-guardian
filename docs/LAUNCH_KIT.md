@@ -137,21 +137,7 @@ Body: the "What it does" paragraph, the Free/Pro list from the Play listing, the
 
 ---
 
-## Draft replies for the open GitHub issues
+## GitHub issues
 
-### #2 (ET-4810 — confirmed working)
-
-```markdown
-Thanks for confirming, @brmo! I've marked the ET-4810 as verified in COMPATIBILITY.md.
-There's now also an Android app (v1.6.6) if you'd rather not run the container; the Google Play closed test
-is open at <PLAY_TEST_LINK> if you want to help. Closing this one, feel free to reopen if anything regresses.
-```
-
-### #1 (ET-8550 — 6-tank support, waiting for a test)
-
-```markdown
-@saeldion quick follow-up: 6-tank support (`cmyk6`, `pb_gy`, surgical PB/GY) has shipped in every release since
-then, latest v1.6.6, and the Android app detects the ET-8550 automatically. If you get a chance to run one
-`cmyk6` purge on a scrap sheet, the in-app "Report how it works with this printer" button (or a comment here)
-would let me mark the ET-8550 as verified. Thanks!
-```
+Replies posted on 2026-12-09: #2 (ET-4810, confirmed working) answered and closed; #1 (ET-8550) follow-up
+asking for a `cmyk6` test. When the Play test link exists, add it to the #1 thread.
