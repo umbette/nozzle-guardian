@@ -36,6 +36,7 @@ a = Analysis(
     datas=[
         (os.path.join(repo_root, "config.example.yaml"), "."),
         (os.path.join(SPECPATH, "icon.png"), "packaging"),
+        (os.path.join(repo_root, "src", "templates"), os.path.join("src", "templates")),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

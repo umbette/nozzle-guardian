@@ -355,7 +355,14 @@ fun HomeDashboardScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
                     if (dev.printerKind == PrinterKind.LASER) {
                         StatusBadge(stringResource(R.string.badge_laser), StatusAmber)
                     } else {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = AccentCyan)
+                        Button(
+                            onClick = { viewModel.selectDiscoveredPrinter(dev, activeLocationId) },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(36.dp),
+                        ) {
+                            Text(stringResource(R.string.home_discovered_protect), fontSize = 12.sp, maxLines = 1)
+                        }
                     }
                 }
             }

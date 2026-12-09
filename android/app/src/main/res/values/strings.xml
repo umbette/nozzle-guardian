@@ -196,7 +196,7 @@
     <string name="account_copy_json_btn">Copy JSON</string>
     <string name="account_sync_now_btn">Sync Now</string>
 
-    <string name="about_tagline">Typical micro-purge: ~0.006 ml vs 8–15 ml for factory deep cleanings. Reuse the same scrap sheet dozens of times.</string>
+    <string name="about_tagline">Typical micro-purge: ≈0.004–0.008 ml (estimate) vs millilitres for a head cleaning. Reuse the same scrap sheet many times.</string>
     <string name="about_wifi_bullet">• Wi-Fi Printers: Automatic mDNS discovery + direct IPP/PWG-Raster/SNMP/EWS.</string>
     <string name="about_tanks_bullet">• 4-Tank &amp; 6-Tank Photo: Supports EcoTank (ET-2810, ET-4810) and 6-Tank Photo (ET-8550, L8180).</string>
     <string name="about_usb_bullet">• USB-Only Printers (e.g. Canon G2770): Connect via the 1-Click Desktop app on Windows/macOS/Linux.</string>
@@ -256,9 +256,13 @@
     <string name="savings_used_label">Ink Used</string>
     <string name="savings_actions_label">Cleans</string>
     <string name="savings_breakdown">Micro-purges: %1$d  •  Surgical cleans: %2$d (%3$d nozzles targeted)</string>
-    <string name="savings_formula_note">Based on ~0.006 ml per micro-purge (~0.002 ml/nozzle surgical) vs ~3 ml standard head clean (8–15 ml Power Clean). Zero ink wasted into internal sponge.</string>
+    <string name="savings_formula_note">Estimate: ≈0.008 ml per micro-purge and ≈0.002 ml per surgical step (raster area × ISO yields, upper bound), assuming each purge spares about half of a ~3 ml standard head cleaning. EcoTank printers do not report ink levels, so this is not measured.</string>
     <string name="account_backup_title">Workspace Backup</string>
     <string name="account_backup_note">Copy your printers, locations and rules as JSON to keep a local backup. Nothing is uploaded.</string>
     <string name="about_privacy_bullet_play">• Privacy: No telemetry, no account. Only local Wi-Fi traffic to your printer.</string>
     <string name="pro_billing_unavailable_play">Google Play Billing is not available right now. Check your connection and try again.</string>
+    <string name="notif_action_purge_now">Purge now</string>
+    <string name="home_discovered_protect">Protect</string>
+    <string name="notif_manual_purge_ok_title">Nozzle Guardian: Purge sent</string>
+    <string name="notif_manual_purge_fail_title">Nozzle Guardian: Purge failed</string>
 </resources>

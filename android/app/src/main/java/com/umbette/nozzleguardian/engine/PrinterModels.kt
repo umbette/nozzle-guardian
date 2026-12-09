@@ -160,7 +160,8 @@ data class InkSavingsEstimate(
 }
 
 object InkSavingsCalculator {
-    const val MICRO_PURGE_INK_ML = 0.006
+    // Upper-bound raster estimate for a CMYK micro-purge (docs/INK_ESTIMATE.md).
+    const val MICRO_PURGE_INK_ML = 0.008
     const val SURGICAL_STEP_INK_ML = 0.002
     const val AVOIDED_STANDARD_CLEAN_ML_PER_PURGE = 1.5
     const val AVOIDED_STANDARD_CLEAN_ML_PER_SURGICAL = 3.0

@@ -110,9 +110,12 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
         }
         billingManager.start()
         refreshCurrentLan()
-        PurgeCheckWorker.schedulePeriodic(application, initialWorkspace.printers.any { it.state.autoPurgeEnabled })
+        PurgeCheckWorker.schedulePeriodic(application, initialWorkspace.printers.any { it.state.printerHost.isNotBlank() })
         if (initialWorkspace.activePrinter?.state?.printerHost?.isNotBlank() == true) {
             refreshStatus(printerId = initialWorkspace.activePrinter?.id, runDormancyCheck = false)
+        } else if (initialWorkspace.printers.none { it.state.printerHost.isNotBlank() }) {
+            // First run: look for printers straight away so setup is one tap.
+            discoverPrinters()
         }
     }
 
@@ -263,6 +266,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
             )
             val nextWs = WorkspaceEngine.upsertPrinter(ws, updated, setActive = true)
             store.saveWorkspace(nextWs)
+            PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.printerHost.isNotBlank() })
             _uiState.update {
                 it.copy(
                     workspace = nextWs,
@@ -370,6 +374,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
             nextWs = WorkspaceEngine.bindLocationNetwork(nextWs, locationId, detectedLan.fingerprint, detectedLan.label)
         }
         store.saveWorkspace(nextWs)
+        PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.printerHost.isNotBlank() })
         _uiState.update {
             it.copy(
                 workspace = nextWs,
@@ -386,7 +391,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
     fun removePrinterProfile(printerId: String) {
         val nextWs = WorkspaceEngine.removePrinter(store.loadWorkspace(), printerId)
         store.saveWorkspace(nextWs)
-        PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.autoPurgeEnabled })
+        PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.printerHost.isNotBlank() })
         _uiState.update {
             it.copy(
                 workspace = nextWs,
@@ -436,7 +441,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
         val nextProfile = target.copy(locationId = locationId, state = updatedState)
         val nextWs = WorkspaceEngine.upsertPrinter(ws, nextProfile, setActive = true)
         store.saveWorkspace(nextWs)
-        PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.autoPurgeEnabled })
+        PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.printerHost.isNotBlank() })
 
         _uiState.update {
             it.copy(

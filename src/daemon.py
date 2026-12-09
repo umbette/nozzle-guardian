@@ -13,7 +13,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .config import settings
 from .generator import PatternGenerator
@@ -46,6 +46,7 @@ class NozzleGuardianDaemon:
             self.state_dir.mkdir(parents=True, exist_ok=True)
 
         self.state_file = self.state_dir / "guardian_state.json"
+        self.history_file = self.state_dir / "history.jsonl"
         self.default_inactivity_days = max(1, int(inactivity_threshold_days if inactivity_threshold_days is not None else settings.printer.inactivity_threshold_days))
         self.default_auto_purge = bool(auto_purge_enabled if auto_purge_enabled is not None else settings.printer.auto_purge_enabled)
         self.dpi = int(dpi if dpi is not None else settings.pattern.dpi)
@@ -125,6 +126,59 @@ class NozzleGuardianDaemon:
             os.replace(temp_file, self.state_file)
         except Exception as e:
             logger.error(f"Failed to save Nozzle Guardian state: {e}")
+
+    HISTORY_MAX_BYTES = 2_000_000
+
+    def record_event(self, kind: str, **data: Any) -> None:
+        """Appends an event to history.jsonl (purges, scans, counter changes) for long-term analysis."""
+        entry = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kind": kind, **data}
+        try:
+            if self.history_file.exists() and self.history_file.stat().st_size > self.HISTORY_MAX_BYTES:
+                lines = self.history_file.read_text(encoding="utf-8").splitlines()
+                self.history_file.write_text("\n".join(lines[len(lines) // 2:]) + "\n", encoding="utf-8")
+            with self.history_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, separators=(",", ":")) + "\n")
+        except Exception as e:
+            logger.warning(f"Could not append history event: {e}")
+
+    def load_history(self, limit: int = 500, kind: Optional[str] = None) -> List[Dict[str, Any]]:
+        if not self.history_file.exists():
+            return []
+        events: List[Dict[str, Any]] = []
+        for line in self.history_file.read_text(encoding="utf-8").splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            if kind is None or ev.get("kind") == kind:
+                events.append(ev)
+        return events[-limit:] if limit > 0 else events
+
+    def history_report(self) -> Dict[str, Any]:
+        """Aggregates the history into the figures used to judge whether purges keep nozzles healthy."""
+        events = self.load_history(limit=0)
+        purges = [e for e in events if e.get("kind") == "purge"]
+        ok_purges = [e for e in purges if e.get("status") == "accepted"]
+        scans = [e for e in events if e.get("kind") == "scan"]
+        healths = [e["health_pct"] for e in scans if isinstance(e.get("health_pct"), (int, float))]
+        counters = [e for e in events if e.get("kind") == "counters"]
+        by_mode: Dict[str, int] = {}
+        for e in ok_purges:
+            by_mode[e.get("mode", "?")] = by_mode.get(e.get("mode", "?"), 0) + 1
+        return {
+            "since": events[0]["ts"] if events else None,
+            "purges_ok": len(ok_purges),
+            "purges_failed": len(purges) - len(ok_purges),
+            "purges_by_mode": by_mode,
+            "estimated_ink_ml": round(sum(float(e.get("ink_ml") or 0) for e in ok_purges), 4),
+            "scans": len(scans),
+            "scan_health_avg_pct": round(sum(healths) / len(healths), 1) if healths else None,
+            "scan_health_last_pct": healths[-1] if healths else None,
+            "scans_with_missing_nozzles": sum(1 for e in scans if e.get("missing")),
+            "pages_printed_by_user": (
+                (counters[-1].get("total_pages") or 0) - (counters[0].get("total_pages") or 0) if len(counters) > 1 else 0
+            ),
+        }
 
     def update_config(
         self,
@@ -349,9 +403,13 @@ class NozzleGuardianDaemon:
         if not status.online or status.state == "unknown":
             return
         state = self.load_state()
+        prev = (state.get("last_total_pages"), state.get("last_mono_pages"), state.get("last_color_pages"))
         changed, *_ = self._sync_telemetry_state(state, status)
         if changed:
             self.save_state(state)
+            now = (state.get("last_total_pages"), state.get("last_mono_pages"), state.get("last_color_pages"))
+            if now != prev:
+                self.record_event("counters", total_pages=now[0], mono_pages=now[1], color_pages=now[2])
 
     async def evaluate_channels(self) -> Dict[str, Any]:
         """Polls printer status, tracks Mono vs Color dormancy, and runs opt-in purges safely."""
@@ -431,6 +489,10 @@ class NozzleGuardianDaemon:
         self.save_state(state)
 
         if purge_mode and purge_res is not None:
+            self.record_event(
+                "purge", mode=purge_mode, source="auto", status=purge_res.status.value,
+                ink_ml=self.estimate_purge_ink_ml(purge_mode),
+            )
             printer_label = status.make_and_model or self.printer_client.host or "Printer"
             if purge_res.status == PurgeJobStatus.ACCEPTED:
                 await self._emit_alert(
@@ -453,6 +515,14 @@ class NozzleGuardianDaemon:
             "purge_status": purge_res.status.value if purge_res else "none",
             "message": purge_res.message if purge_res else "All channels active within threshold.",
         }
+
+    def estimate_purge_ink_ml(self, mode: str) -> Optional[float]:
+        try:
+            from .ink_estimate import estimate_ink_ml
+            return estimate_ink_ml(self.generator.build_purge_image(mode), self.generator.dpi)["total_ml"]
+        except Exception as e:
+            logger.debug(f"Ink estimate unavailable for {mode}: {e}")
+            return None
 
     async def _emit_alert(self, title: str, message: str, event_type: str = "purge") -> None:
         if not self.alert_callback:

@@ -196,7 +196,7 @@
     <string name="account_copy_json_btn">Copia JSON</string>
     <string name="account_sync_now_btn">Sincronizza ora</string>
 
-    <string name="about_tagline">Consumo tipico micro-spurgo: ~0.006 ml contro 8–15 ml di una pulizia forzata in fabbrica. Usa lo stesso foglio di scarto decine di volte.</string>
+    <string name="about_tagline">Micro-spurgo tipico: ≈0,004–0,008 ml (stima) contro i millilitri di una pulizia testina. Usa lo stesso foglio di scarto molte volte.</string>
     <string name="about_wifi_bullet">• Stampanti Wi-Fi: scoperta mDNS automatica + IPP/PWG-Raster/SNMP/EWS diretto.</string>
     <string name="about_tanks_bullet">• 4-Tank &amp; 6-Tank Photo: supporta EcoTank (ET-2810, ET-4810) e Claria 6-Tank (ET-8550, L8180).</string>
     <string name="about_usb_bullet">• Stampanti solo USB (es. Canon G2770): collega la stampante al PC con l\'app Desktop 1-Click per Windows/macOS/Linux.</string>
@@ -256,9 +256,13 @@
     <string name="savings_used_label">Usato</string>
     <string name="savings_actions_label">Interventi</string>
     <string name="savings_breakdown">Micro-spurghi: %1$d  •  Pulizie chirurgiche: %2$d (%3$d ugelli mirati)</string>
-    <string name="savings_formula_note">Stima su ~0,006 ml a micro-spurgo (~0,002 ml/ugello chirurgico) contro ~3 ml pulizia standard (8–15 ml Power Clean). Zero inchiostro nello scarico interno.</string>
+    <string name="savings_formula_note">Stima: ≈0,008 ml per micro-spurgo e ≈0,002 ml per passata chirurgica (area stampata × rese ISO, limite superiore), ipotizzando che ogni spurgo eviti circa metà di una pulizia standard da ~3 ml. Gli EcoTank non comunicano i livelli d\'inchiostro: non è una misura.</string>
     <string name="account_backup_title">Backup Workspace</string>
     <string name="account_backup_note">Copia stampanti, luoghi e regole in JSON per conservarne un backup locale. Nessun dato viene caricato online.</string>
     <string name="about_privacy_bullet_play">• Privacy: nessuna telemetria e nessun account. Solo traffico Wi-Fi locale verso la stampante.</string>
     <string name="pro_billing_unavailable_play">Google Play Billing al momento non è disponibile. Controlla la connessione e riprova.</string>
+    <string name="notif_action_purge_now">Spurga ora</string>
+    <string name="home_discovered_protect">Proteggi</string>
+    <string name="notif_manual_purge_ok_title">Nozzle Guardian: spurgo inviato</string>
+    <string name="notif_manual_purge_fail_title">Nozzle Guardian: spurgo non riuscito</string>
 </resources>

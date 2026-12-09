@@ -12,7 +12,9 @@ import androidx.work.WorkerParameters
 import com.umbette.nozzleguardian.R
 import com.umbette.nozzleguardian.engine.DormancyDecisionType
 import com.umbette.nozzleguardian.engine.DormancyEngine
+import com.umbette.nozzleguardian.engine.PrinterProfile
 import com.umbette.nozzleguardian.engine.ProFeature
+import com.umbette.nozzleguardian.engine.PurgeMode
 import com.umbette.nozzleguardian.engine.WorkspaceEngine
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -28,6 +30,28 @@ class PurgeCheckWorker(
         val raw = wm?.connectionInfo?.ssid ?: return null
         if (raw == "<unknown ssid>" || raw.isBlank()) null else raw.removePrefix("\"").removeSuffix("\"")
     }.getOrNull()
+
+    /**
+     * Free-tier inactivity reminder with a "Purge now" action, throttled to one
+     * per printer every [REMINDER_INTERVAL_MS] so a 12h check never spams.
+     */
+    private fun maybeRemind(printer: PrinterProfile, mode: PurgeMode, idx: Int): String? {
+        val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "last_reminder_${printer.id}"
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(key, 0L) < REMINDER_INTERVAL_MS) return null
+        val body = applicationContext.getString(R.string.notif_dormant_free_body, printer.displayName, mode.name)
+        val notifId = 1200 + idx
+        NotificationHelper.showAlert(
+            applicationContext,
+            applicationContext.getString(R.string.notif_dormant_free_title),
+            body,
+            notificationId = notifId,
+            action = PurgeActions.purgeNowAction(applicationContext, printer.id, mode, notifId),
+        )
+        prefs.edit().putLong(key, now).apply()
+        return body
+    }
 
     override suspend fun doWork(): Result {
         val store = StateStore(applicationContext)
@@ -90,17 +114,13 @@ class PurgeCheckWorker(
                             lastSummary = applicationContext.getString(R.string.banner_purge_fail, "${updatedProfile.displayName}: ${outcome.message}")
                         }
                     } else if (mode != null) {
-                        lastSummary = applicationContext.getString(
-                            R.string.notif_dormant_free_body,
-                            updatedProfile.displayName,
-                            mode.name,
-                        )
-                        NotificationHelper.showAlert(
-                            applicationContext,
-                            applicationContext.getString(R.string.notif_dormant_free_title),
-                            lastSummary,
-                            notificationId = 1200 + idx,
-                        )
+                        lastSummary = maybeRemind(updatedProfile, mode, idx) ?: lastSummary
+                    }
+                }
+                DormancyDecisionType.AUTO_PURGE_DISABLED -> {
+                    val mode = decision.recommendedPurgeMode
+                    if (mode != null) {
+                        lastSummary = maybeRemind(updatedProfile, mode, idx) ?: lastSummary
                     }
                 }
                 DormancyDecisionType.LASER_ABORTED -> {
@@ -136,6 +156,8 @@ class PurgeCheckWorker(
 
     companion object {
         private const val WORK_NAME = "nozzle_guardian_periodic_check"
+        private const val PREFS = "nozzle_guardian_reminders"
+        private const val REMINDER_INTERVAL_MS = 20L * 60 * 60 * 1000
 
         fun schedulePeriodic(context: Context, enabled: Boolean) {
             val wm = WorkManager.getInstance(context)

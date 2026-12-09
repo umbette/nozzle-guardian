@@ -330,8 +330,8 @@ class EngineUnitTests {
 
         val est = InkSavingsCalculator.estimate(st)
         assertEquals(3, est.totalInterventions)
-        assertEquals(0.018, est.usedMl, 0.0001)
-        assertEquals(5.982, est.estimatedSavedMl, 0.001)
+        assertEquals(0.022, est.usedMl, 0.0001)
+        assertEquals(5.978, est.estimatedSavedMl, 0.001)
 
         val ws = MultiPrinterWorkspace(
             printers = listOf(
@@ -351,7 +351,7 @@ class EngineUnitTests {
         val total = WorkspaceEngine.aggregateInkSavings(ws)
         assertEquals(2, total.microPurgesCount)
         assertEquals(1, total.surgicalCleansCount)
-        assertEquals(5.982, total.estimatedSavedMl, 0.001)
+        assertEquals(5.978, total.estimatedSavedMl, 0.001)
     }
 
     @Test

@@ -67,9 +67,27 @@
 - **Screenshot per Play Store** (1080×1920) in `docs/play-store/`.
 - Android SDK + emulatore installati in `~/android-sdk` (AVD `ngtest`) per test futuri.
 
+### Fatto nella quinta passata (2026-12-09) — v1.6.3 (prodotto)
+- **Bug: i promemoria gratuiti non partivano mai** (il controllo in background veniva pianificato solo con
+  l'auto-spurgo Pro attivo). Ora il controllo gira per ogni stampante configurata. Gli utenti Free ricevono un
+  promemoria di inattività al massimo ogni 20 h per stampante, con il pulsante **"Spurga ora"** nella notifica
+  (receiver non esportato + `ManualPurgeWorker`).
+  Verificato su emulatore con la ET-2810 reale: promemoria → tap → spurgo CMYK accettato dalla stampante.
+- **Onboarding in un tocco**: al primo avvio senza stampanti parte subito la ricerca mDNS; ogni stampante
+  trovata ha il pulsante **Proteggi**.
+- **Affermazioni oneste**: stima dell'inchiostro per spurgo calcolata dal raster reale × rese ISO
+  (`src/ink_estimate.py`, `docs/INK_ESTIMATE.md`: ≈0,004 ml nero, ≈0,005 ml colori, ≈0,008 ml CMYK).
+  Rimossi da README, app (5 lingue) e scheda Play "0,006 ml" e "zero sprechi". Compatibilità divisa in
+  ✅ Verificata / 🧪 Attesa.
+- **Misura dell'efficacia** (daemon): registro `history.jsonl` di spurghi, scansioni ugelli e contatori.
+  Endpoint `/history`, `/report` (spurghi, ml stimati, salute media ugelli) e `/ink/estimate`.
+- **Traduzioni complete** de/fr/es (0 chiavi mancanti rispetto all'inglese).
+- **Pulizia**: dashboard HTML estratta in `src/templates/dashboard.html` (`main.py` da 1150 a ~630 righe,
+  inclusa nello spec PyInstaller).
+
 ### Aperto
-- `main.py` da ~1100 righe con l'HTML inline: spostare il template in un file statico.
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
+- Dividere `NozzleGuardianViewModel.kt` (bassa priorità).
 
 ## 3. Prossimi step
 

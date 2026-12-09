@@ -282,3 +282,36 @@ def test_record_status_observation_preserves_dormant_color_when_split_counters_s
     assert updated["last_mono_pages"] == 101
     assert updated["last_mono_activity"] != old_time
     assert updated["last_color_activity"] == old_time
+
+
+def test_history_log_and_report(tmp_path):
+    from src.daemon import NozzleGuardianDaemon
+
+    d = NozzleGuardianDaemon(state_dir=str(tmp_path), printer_host="192.0.2.1")
+    d.record_event("counters", total_pages=100, mono_pages=None, color_pages=None)
+    d.record_event("purge", mode="cmy", source="auto", status="accepted", ink_ml=0.005)
+    d.record_event("purge", mode="k", source="manual", status="error", ink_ml=0.004)
+    d.record_event("scan", health_pct=92.5, sheet_mode="cmyk", missing=[{"channel": "cyan", "step": 3}])
+    d.record_event("counters", total_pages=130, mono_pages=None, color_pages=None)
+
+    assert len(d.load_history(kind="purge")) == 2
+    rep = d.history_report()
+    assert rep["purges_ok"] == 1 and rep["purges_failed"] == 1
+    assert rep["purges_by_mode"] == {"cmy": 1}
+    assert rep["estimated_ink_ml"] == 0.005
+    assert rep["scan_health_last_pct"] == 92.5
+    assert rep["scans_with_missing_nozzles"] == 1
+    assert rep["pages_printed_by_user"] == 30
+
+
+def test_ink_estimate_is_small_and_channel_correct(tmp_path):
+    from src.generator import PatternGenerator
+    from src.ink_estimate import EPSON_103, estimate_ink_ml
+
+    g = PatternGenerator(assets_dir=str(tmp_path), dpi=360, media_name="iso_a4_210x297mm")
+    k = estimate_ink_ml(g.build_purge_image("k"), 360)
+    cmy = estimate_ink_ml(g.build_purge_image("cmy"), 360)
+    assert k["ml"]["cyan"] == 0 and k["ml"]["black"] > 0
+    assert cmy["ml"]["cyan"] > 0 and cmy["ml"]["black"] < 0.0002
+    assert 0.001 < estimate_ink_ml(g.build_purge_image("cmyk"), 360)["total_ml"] < 0.02
+    assert 4.0 < EPSON_103.black_ml_per_m2 < 5.0

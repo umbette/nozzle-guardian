@@ -15,7 +15,13 @@ import com.umbette.nozzleguardian.R
 object NotificationHelper {
     private const val CHANNEL_ID = "nozzle_guardian_alerts"
 
-    fun showAlert(context: Context, title: String, message: String, notificationId: Int = 1001) {
+    fun showAlert(
+        context: Context,
+        title: String,
+        message: String,
+        notificationId: Int = 1001,
+        action: NotificationCompat.Action? = null,
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
@@ -49,6 +55,7 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(pi)
             .setAutoCancel(true)
+            .apply { if (action != null) addAction(action) }
             .build()
 
         mgr.notify(notificationId, notif)

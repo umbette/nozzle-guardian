@@ -7,7 +7,7 @@
    - **Done (2026-12-08):** upload key generated (RSA 4096, alias `upload`) and stored with its passwords in `/opt/epson-guardian/signing/` (0600, included in the restic off-site backup); GitHub Secrets `NG_KEYSTORE_BASE64`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD` set. Also copy both files into Vaultwarden.
    - Upload key SHA-256: `D4:B7:16:F4:C7:26:A0:17:E9:7D:C7:72:8B:69:FD:5F:D6:F5:0D:E2:80:C6:93:0E:EF:22:E5:BD:E0:B8:DB:17`.
    - Opt in to **Play App Signing** when creating the app in Play Console.
-3. **Current Version**: `versionCode = 13`, `versionName = "1.6.2"`, `minSdk = 26`, `targetSdk = 36`.
+3. **Current Version**: `versionCode = 14`, `versionName = "1.6.3"`, `minSdk = 26`, `targetSdk = 36`.
 
 ---
 
@@ -16,9 +16,9 @@
 ### English (en-US / Default)
 - **App name**: `Nozzle Guardian`
 - **Short description (<=80 chars)**:  
-  `Prevent dried inkjet nozzles with 0.006ml micro-purges. No PC, no ink waste.`
+  `Keep tank-printer nozzles from drying out with tiny automatic test stripes.`
 - **Full description**:
-  > Stop wasting 8–15 ml of ink on forced printer head cleanings! **Nozzle Guardian** keeps EcoTank, MegaTank, Smart Tank, and cartridge inkjet printers healthy using **~0.006 ml driverless CMYK micro-purges** directly over your home Wi-Fi (IPP / PWG-Raster).
+  > Avoid ink-hungry head cleanings: **Nozzle Guardian** keeps EcoTank-style inkjet printers healthy by printing tiny stripes on idle colours only (**estimated ≤ 0.008 ml** per purge) directly over your home Wi-Fi (IPP / PWG-Raster).
   >
   > **Free Forever:**
   > • Automatic mDNS discovery + manual IP setup (Zero cloud or server required)
@@ -36,9 +36,9 @@
 ### Italiano (it-IT)
 - **Nome app**: `Nozzle Guardian`
 - **Descrizione breve (<=80 car.)**:  
-  `Previeni ugelli secchi con micro-spurghi da 0,006 ml via Wi-Fi. Zero sprechi.`
+  `Evita gli ugelli secchi con micro-strisce di stampa automatiche via Wi-Fi.`
 - **Descrizione completa**:
-  > Basta buttare 8–15 ml di inchiostro con le pulizie testina forzate! **Nozzle Guardian** protegge stampanti EcoTank, MegaTank, Smart Tank e a cartucce inviando micro-spurghi mirati da ~0,006 ml direttamente dal telefono via Wi-Fi (IPP / PWG-Raster), senza PC e senza driver.
+  > Evita le pulizie testina che consumano millilitri d'inchiostro: **Nozzle Guardian** protegge le stampanti a serbatoio stampando micro-strisce solo sui colori inattivi (stima ≤ 0,008 ml per spurgo) direttamente dal telefono via Wi-Fi (IPP / PWG-Raster), senza PC e senza driver.
   >
   > **Gratis per sempre:**
   > • Ricerca mDNS automatica, livelli inchiostro e contatori B/N + Colori
