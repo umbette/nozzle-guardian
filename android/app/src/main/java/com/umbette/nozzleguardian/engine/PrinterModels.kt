@@ -258,6 +258,12 @@ enum class BrandBadge(val displayName: String, val accentHex: Long) {
     CANON("CANON", 0xFFDC2626),
     HP("HP", 0xFF0284C7),
     BROTHER("BROTHER", 0xFF4F46E5),
+    LEXMARK("LEXMARK", 0xFF16A34A),
+    KODAK("KODAK", 0xFFEAB308),
+    RICOH("RICOH", 0xFFDC2626),
+    XEROX("XEROX", 0xFFEF4444),
+    KYOCERA("KYOCERA", 0xFF7C3AED),
+    SAMSUNG("SAMSUNG", 0xFF1D4ED8),
     GENERIC("IPP", 0xFF64748B),
 }
 
@@ -268,18 +274,26 @@ object PrinterClassification {
         kind: PrinterKind = PrinterKind.INKJET,
     ): Pair<BrandBadge, PrinterSilhouette> {
         val low = (makeAndModel ?: "").lowercase()
-        val brand = when {
-            "epson" in low || "et-" in low || "ecotank" in low || "l81" in low || "l31" in low -> BrandBadge.EPSON
-            "canon" in low || "pixma" in low || "maxify" in low || "megatank" in low -> BrandBadge.CANON
-            "hp " in low || "hewlett" in low || "smart tank" in low || "deskjet" in low || "officejet" in low || "envy" in low -> BrandBadge.HP
-            "brother" in low || "dcp-" in low || "mfc-" in low -> BrandBadge.BROTHER
-            else -> BrandBadge.GENERIC
+        val brand = when (IppCodec.detectBrand(low)) {
+            "epson" -> BrandBadge.EPSON
+            "canon" -> BrandBadge.CANON
+            "hp" -> BrandBadge.HP
+            "brother" -> BrandBadge.BROTHER
+            "lexmark" -> BrandBadge.LEXMARK
+            "kodak" -> BrandBadge.KODAK
+            "ricoh" -> BrandBadge.RICOH
+            "xerox" -> BrandBadge.XEROX
+            "kyocera" -> BrandBadge.KYOCERA
+            "samsung" -> BrandBadge.SAMSUNG
+            // Bare Epson model codes without the brand name (e.g. "ET-2810 Series", "L3150 Series").
+            else -> if (Regex("""^(et|l|xp|wf)-?\d""").containsMatchIn(low.trim())) BrandBadge.EPSON else BrandBadge.GENERIC
         }
         val silhouette = when {
             kind == PrinterKind.LASER -> PrinterSilhouette.LASER_TONER
-            tankCount >= 6 || listOf("et-8550", "et-8500", "l8180", "l8160", "xp-15000").any { it in low } -> PrinterSilhouette.TANK_6_PHOTO
-            listOf("et-48", "et-38", "et-47", "maxify", "officejet", "mfc-").any { it in low } -> PrinterSilhouette.TANK_4_ADF
-            listOf("et-", "ecotank", "megatank", "smart tank", "g30", "g20", "g60", "inkvestment", "l31").any { it in low } -> PrinterSilhouette.TANK_4_COMPACT
+            tankCount >= 6 || IppCodec.SIX_TANK_MODELS.any { it in low } -> PrinterSilhouette.TANK_6_PHOTO
+            listOf("et-48", "et-38", "et-47", "et-5", "maxify", "officejet", "mfc-", "wf-").any { it in low } -> PrinterSilhouette.TANK_4_ADF
+            listOf("et-", "ecotank", "megatank", "smart tank", "ink tank", "inkvestment", "dcp-t", "l31", "l32", "l42", "l51", "l61").any { it in low } ||
+                Regex("""(?<![\w-])g\d{3,4}\b""").containsMatchIn(low) -> PrinterSilhouette.TANK_4_COMPACT
             else -> PrinterSilhouette.CARTRIDGE_COMPACT
         }
         return brand to silhouette

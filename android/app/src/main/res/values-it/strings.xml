@@ -277,4 +277,6 @@
     <string name="home_summary_title">Manutenzione finora</string>
     <string name="home_summary_body">%1$d spurghi • ≈%2$s ml d\'inchiostro usati • ultimo: %3$s</string>
     <string name="home_summary_never">Nessuno spurgo per ora. Riceverai un promemoria quando una stampante resta ferma troppo a lungo.</string>
+    <string name="detail_report_compat">Segnala come funziona con questa stampante</string>
+    <string name="detail_report_compat_hint">Apre un modulo GitHub precompilato solo con modello e formati supportati (nessun indirizzo IP).</string>
 </resources>

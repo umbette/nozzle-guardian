@@ -265,4 +265,6 @@
     <string name="home_summary_title">Mantenimiento hasta ahora</string>
     <string name="home_summary_body">%1$d purgas • ≈%2$s ml de tinta usados • última: %3$s</string>
     <string name="home_summary_never">Aún no hay purgas. Recibirás un aviso cuando una impresora esté inactiva demasiado tiempo.</string>
+    <string name="detail_report_compat">Informar de cómo funciona con esta impresora</string>
+    <string name="detail_report_compat_hint">Abre un formulario de GitHub rellenado solo con el modelo y los formatos compatibles (sin dirección IP).</string>
 </resources>

@@ -104,7 +104,24 @@
 - Riepilogo in home: numero di spurghi, inchiostro stimato e data dell'ultimo spurgo.
 - Gergo tolto dai testi visibili (mDNS, IPP/SNMP, PWG-Raster, "Per Model") in 5 lingue.
 
+### Fatto nell'ottava passata (2026-12-09) — v1.6.6 (compatibilità marche e modelli)
+- **Apple Raster (URF)**, il formato obbligatorio di AirPrint, in Kotlin e Python: copre le stampanti Wi-Fi
+  che non dichiarano PWG-Raster e mantiene la risoluzione nativa (serve ai pattern per singolo ugello).
+  Risoluzioni e spazi colore letti da `urf-supported` quando mancano quelli PWG.
+- Ordine formati: PWG-Raster, URF, PDF, JPEG, PNG; ripiego finale JPEG (obbligatorio in AirPrint) invece di PNG.
+- Ritentativo automatico in **IPP/1.1** quando il firmware risponde "versione non supportata" (0x0503).
+- Scoperta: percorso IPP annunciato via mDNS (`rp`), percorso `/printer`, e su Android scansione della
+  sottorete Wi-Fi sulla porta 631 quando mDNS non trova nulla.
+- Classificazione unica e più ampia (`src/hardware.py` ↔ `IppCodec.classifyHardware`): Epson, Brother,
+  Ricoh GelJet piezo; Canon, HP, Kodak termiche; laser di 12 marche riconosciute. I tipi di consumabile
+  dichiarati dalla stampante prevalgono sul nome del modello. Badge marca per Lexmark, Kodak, Ricoh,
+  Xerox, Kyocera, Samsung.
+- Nell'app: **"Segnala come funziona con questa stampante"** apre un modulo GitHub precompilato
+  (modello, formati, protocollo; niente IP). Modulo issue riscritto per tutte le marche.
+- Verificato in emulatore: scoperta dell'ET-2810 reale, classificazione, apertura del modulo. Nessuno spurgo inviato.
+
 ### Aperto
+- Raccogliere segnalazioni reali per Canon, HP e Brother (oggi solo Epson verificata).
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 - Dividere `NozzleGuardianViewModel.kt` (bassa priorità).
 

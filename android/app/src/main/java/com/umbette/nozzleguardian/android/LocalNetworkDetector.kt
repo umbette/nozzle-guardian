@@ -43,4 +43,23 @@ object LocalNetworkDetector {
         val label = if (gatewayIp.isNotBlank()) "$subnetStr • GW $gatewayIp" else subnetStr
         DetectedLanInfo(fingerprint = fp, label = label)
     }.getOrNull()
+
+    /**
+     * IPv4 neighbours on the current Wi-Fi /24 (own address excluded), used as a fallback
+     * printer scan when mDNS is blocked by the router or the printer does not announce itself.
+     */
+    fun wifiNeighbourHosts(context: Context): List<String> = runCatching {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return emptyList()
+        val net = cm.activeNetwork ?: return emptyList()
+        val caps = cm.getNetworkCapabilities(net) ?: return emptyList()
+        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+            return emptyList()
+        }
+        val linkProps = cm.getLinkProperties(net) ?: return emptyList()
+        val addr = linkProps.linkAddresses.firstOrNull { it.address is Inet4Address }?.address ?: return emptyList()
+        if (!addr.isSiteLocalAddress) return emptyList()
+        val b = addr.address.map { it.toInt() and 0xFF }
+        val base = "${b[0]}.${b[1]}.${b[2]}."
+        (1..254).filter { it != b[3] }.map { base + it }
+    }.getOrDefault(emptyList())
 }

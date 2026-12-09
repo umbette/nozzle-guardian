@@ -1,6 +1,6 @@
 name: "Nozzle Guardian"
 slug: "nozzle_guardian"
-version: "1.6.5"
+version: "1.6.6"
 description: "Driverless zero-CUPS inkjet printhead maintenance daemon, mobile nozzle scanner & surgical purge cockpit for EcoTank (4-Tank & 6-Tank), MegaTank, Smart Tank, and Brother."
 url: "https://github.com/umbette/nozzle-guardian"
 image: "ghcr.io/umbette/nozzle-guardian-addon-{arch}"
@@ -37,7 +37,7 @@ schema:
   inactivity_threshold_days: int(1,30)
   auto_purge_enabled: bool
   media_size: "list(auto|iso_a4_210x297mm|na_letter_8.5x11in)"
-  preferred_format: "list(auto|image/pwg-raster|application/pdf|image/jpeg|image/png)"
+  preferred_format: "list(auto|image/pwg-raster|image/urf|application/pdf|image/jpeg|image/png)"
   media_type: "list(auto|stationery|photographic-glossy|photographic-matte)"
   ink_profile: "list(auto|cmyk|cmyk6)"
   ntfy_url: str?

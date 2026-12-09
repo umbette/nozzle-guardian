@@ -19,6 +19,8 @@ from .config import settings
 from .ipp import PRINTER_STATE_MAP, query_ipp_attributes, send_ipp_print_job
 from .local_spooler import is_local_queue_target, query_local_printer_status, send_local_print_job
 from .snmp import query_snmp_printer_telemetry
+from .hardware import SIX_TANK_MODELS, classify_hardware
+from .pwg import parse_urf_resolutions, urf_types_as_pwg
 
 logger = logging.getLogger("nozzle_guardian.printer")
 
@@ -36,10 +38,14 @@ VENDOR_EWS_ENDPOINTS = [
 
 FORMAT_PREFERENCE = [
     "image/pwg-raster",
+    "image/urf",
     "application/pdf",
-    "image/png",
     "image/jpeg",
+    "image/png",
 ]
+
+# Raster formats rendered at the printer's native resolution and colour space.
+RASTER_FORMATS = ("image/pwg-raster", "image/urf")
 
 
 class PurgeJobStatus(str, Enum):
@@ -73,6 +79,7 @@ class PrinterStatus:
     endpoint_path: str = "/ipp/print"
     pwg_resolutions_supported: List[int] = field(default_factory=list)
     pwg_document_types_supported: List[str] = field(default_factory=list)
+    urf_supported: List[str] = field(default_factory=list)
     print_color_modes_supported: List[str] = field(default_factory=list)
     media_types_supported: List[str] = field(default_factory=list)
     tank_count: int = 4
@@ -132,16 +139,7 @@ def _as_list(value: Any) -> List[Any]:
 
 def _classify_printer_hardware(model_or_text: str, marker_types: List[str]) -> Tuple[str, str]:
     """Determines (printer_kind, head_technology) from model string and RFC 3805 marker types."""
-    low = (model_or_text or "").lower()
-    mt_low = " ".join(str(m).lower() for m in marker_types)
-
-    if "toner" in mt_low or "fuser" in mt_low or any(k in low for k in ("laserjet", "color laser", "hl-l", "mfc-l", "ecosys", "phaser", "versalink")):
-        return "laser", "laser"
-
-    if any(k in low for k in ("canon", "megatank", "pixma", "maxify", "hp ", "smart tank", "deskjet", "officejet", "envy", "productusagedyn", "lexmark")):
-        return "inkjet", "thermal"
-
-    return "inkjet", "piezo"
+    return classify_hardware(model_or_text, marker_types)
 
 
 def _parse_pwg_resolutions(raw_res: Any) -> List[int]:
@@ -161,8 +159,7 @@ def _parse_pwg_resolutions(raw_res: Any) -> List[int]:
 def _detect_ink_profile(model: str, markers: List[Dict[str, Any]]) -> Tuple[int, str]:
     """Detects 6-tank Claria / photo printers (CMY + BK + PB + GY) vs standard 4-tank CMYK."""
     low = (model or "").lower()
-    six_tank_models = ("et-8550", "et-8500", "l8180", "l8160", "l8050", "l18050", "xp-15000", "xp-8700", "xp-8600", "xp-8500")
-    if any(m in low for m in six_tank_models):
+    if any(m in low for m in SIX_TANK_MODELS):
         return max(6, len(markers)), "cmyk6"
 
     ink_markers = [
@@ -246,7 +243,8 @@ class UniversalPrinterClient:
         for candidate in FORMAT_PREFERENCE:
             if candidate in supported:
                 return candidate
-        return "image/png"
+        # Nothing we know is advertised: JPEG is mandatory for AirPrint / IPP Everywhere.
+        return "image/jpeg"
 
     def get_fallback_formats(self, primary_format: str, supported_formats: Optional[List[str]] = None) -> List[str]:
         """Returns alternative supported document formats to try if primary_format fails."""
@@ -406,6 +404,12 @@ class UniversalPrinterClient:
         media_default = self.negotiate_media(attrs.get("media-default"), media_supported)
         pwg_resolutions_supported = _parse_pwg_resolutions(attrs.get("pwg-raster-document-resolution-supported"))
         pwg_document_types_supported = [str(t).lower() for t in _as_list(attrs.get("pwg-raster-document-type-supported"))]
+        urf_supported = [str(t) for t in _as_list(attrs.get("urf-supported"))]
+        # AirPrint-only printers expose resolutions and colour spaces through urf-supported.
+        if not pwg_resolutions_supported:
+            pwg_resolutions_supported = parse_urf_resolutions(urf_supported)
+        if not pwg_document_types_supported:
+            pwg_document_types_supported = urf_types_as_pwg(urf_supported)
         print_color_modes_supported = [str(c).lower() for c in _as_list(attrs.get("print-color-mode-supported"))]
         media_types_supported = [str(mt).lower() for mt in _as_list(attrs.get("media-type-supported"))]
 
@@ -453,6 +457,7 @@ class UniversalPrinterClient:
             endpoint_path=ipp_res.endpoint_path if ipp_res.success else "/ipp/print",
             pwg_resolutions_supported=pwg_resolutions_supported,
             pwg_document_types_supported=pwg_document_types_supported,
+            urf_supported=urf_supported,
             print_color_modes_supported=print_color_modes_supported,
             media_types_supported=media_types_supported,
             tank_count=tank_count,

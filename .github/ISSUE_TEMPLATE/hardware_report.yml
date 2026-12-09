@@ -1,30 +1,44 @@
 name: Hardware Compatibility Report
-description: Submit a test report for an Epson EcoTank / Inkjet model
-title: "[Report]: Model <Insert Model Here>"
+description: Tell us how Nozzle Guardian works with your printer (any brand or model)
+title: "[Report]: <printer model>"
 labels: ["hardware-compatibility"]
 body:
   - type: markdown
     attributes:
-      value: "Thanks for helping expand the compatibility matrix for Epson Nozzle Guardian!"
+      value: |
+        Thanks for helping expand the compatibility matrix! Reports opened from the app are prefilled
+        with technical data only (model, formats, protocol). Please do not paste IP addresses or serial numbers.
   - type: input
     id: model
     attributes:
-      label: Printer Model
-      placeholder: "e.g. Epson EcoTank ET-2850"
+      label: Printer model
+      placeholder: "e.g. Epson EcoTank ET-2850, Canon PIXMA G3570, HP Smart Tank 7305, Brother DCP-T520W"
     validations:
       required: true
   - type: dropdown
     id: status
     attributes:
-      label: Test Result
+      label: Test result
       options:
-        - "Working Perfectly (Driverless IPP / PWG-Raster)"
-        - "Working with Quirks (specify below)"
-        - "Not Working"
+        - "Working: purge page printed correctly"
+        - "Working with quirks (specify below)"
+        - "Printer found, but the purge page was rejected or blank"
+        - "Printer not found / not reachable"
     validations:
       required: true
+  - type: input
+    id: formats
+    attributes:
+      label: Document formats advertised
+      description: "Filled in automatically by the app (document-format-supported)."
+      placeholder: "image/pwg-raster, image/urf, application/pdf, image/jpeg"
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "e.g. Android 1.6.6, desktop 1.6.6, Home Assistant add-on 1.6.6"
   - type: textarea
     id: details
     attributes:
-      label: Observations & Connection Details
-      description: "Port used (631/80), TLS enabled/disabled, firmware version if known."
+      label: Observations and connection details
+      description: "Connection (Wi-Fi, Ethernet, USB), port, TLS, firmware version if known, what was printed."

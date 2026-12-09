@@ -6,7 +6,8 @@ import kotlin.math.roundToInt
 
 /**
  * Self-contained pure-JVM ARGB raster surface + PWG 5102.4 ('RaS2') PackBits encoder/decoder.
- * Compiles micro-purge sheets into driverless image/pwg-raster streams with zero native dependencies.
+ * Compiles micro-purge sheets into driverless image/pwg-raster and image/urf (Apple Raster)
+ * streams with zero native dependencies.
  */
 class RasterSurface(
     val width: Int,
@@ -232,7 +233,12 @@ object PwgRasterEncoder {
         val out = ByteArrayOutputStream(PWG_MAGIC.size + PWG_HEADER_SIZE + surface.height * 32)
         out.write(PWG_MAGIC)
         out.write(header)
+        writeCompressedBody(surface, bppBytes, out)
+        return out.toByteArray()
+    }
 
+    /** Line-repeat + PackBits body shared by PWG-Raster and Apple Raster (URF). */
+    private fun writeCompressedBody(surface: RasterSurface, bppBytes: Int, out: ByteArrayOutputStream) {
         var y = 0
         while (y < surface.height) {
             val row = rowToBytes(surface, y)
@@ -243,11 +249,96 @@ object PwgRasterEncoder {
                 repeat++
             }
             out.write(repeat - 1)
-            val packed = packBitsEncodeRow(row, bppBytes)
-            out.write(packed)
+            out.write(packBitsEncodeRow(row, bppBytes))
             y += repeat
         }
+    }
+
+    private val URF_MAGIC = "UNIRAST".toByteArray(Charsets.US_ASCII) + byteArrayOf(0)
+    private const val URF_HEADER_SIZE = 32
+    const val URF_CSPACE_SGRAY = 0
+    const val URF_CSPACE_SRGB = 1
+
+    /**
+     * Single-page Apple Raster (image/urf). AirPrint printers must accept it, so it reaches
+     * most Wi-Fi printers that do not advertise PWG-Raster while keeping native-DPI fidelity.
+     */
+    fun encodeUrf(surface: RasterSurface, dpi: Int = 300, quality: Int = 4): ByteArray {
+        val bpp = if (surface.isGrayscale) 8 else 24
+        val page = ByteArray(URF_HEADER_SIZE)
+        page[0] = bpp.toByte()
+        page[1] = (if (surface.isGrayscale) URF_CSPACE_SGRAY else URF_CSPACE_SRGB).toByte()
+        page[2] = 1 // simplex
+        page[3] = quality.coerceIn(3, 5).toByte()
+        putIntBE(page, 12, surface.width)
+        putIntBE(page, 16, surface.height)
+        putIntBE(page, 20, dpi)
+
+        val out = ByteArrayOutputStream(URF_MAGIC.size + 4 + URF_HEADER_SIZE + surface.height * 32)
+        out.write(URF_MAGIC)
+        val pages = ByteArray(4)
+        putIntBE(pages, 0, 1)
+        out.write(pages)
+        out.write(page)
+        writeCompressedBody(surface, bpp / 8, out)
         return out.toByteArray()
+    }
+
+    /** Decodes the first page of an Apple Raster stream (tests and diagnostics). */
+    fun decodeUrf(data: ByteArray): DecodedPwgRaster {
+        require(data.size >= 12 + URF_HEADER_SIZE && data.copyOfRange(0, 8).contentEquals(URF_MAGIC)) { "Invalid URF stream" }
+        val hdrOff = 12
+        val bpp = data[hdrOff].toInt() and 0xFF
+        val cspace = data[hdrOff + 1].toInt() and 0xFF
+        val width = getIntBE(data, hdrOff + 12)
+        val height = getIntBE(data, hdrOff + 16)
+        val dpi = getIntBE(data, hdrOff + 20)
+        val bytesPerLine = width * (bpp / 8)
+        return DecodedPwgRaster(
+            mediaClass = "",
+            mediaType = "",
+            mediaSizeName = "",
+            dpiX = dpi,
+            dpiY = dpi,
+            width = width,
+            height = height,
+            bitsPerPixel = bpp,
+            bytesPerLine = bytesPerLine,
+            colorSpace = cspace,
+            rawPixels = decompressBody(data, hdrOff + URF_HEADER_SIZE, bytesPerLine, height, bpp / 8),
+        )
+    }
+
+    private fun decompressBody(data: ByteArray, start: Int, bytesPerLine: Int, height: Int, bppBytes: Int): ByteArray {
+        val pixelsOut = ByteArrayOutputStream(height * bytesPerLine)
+        var pos = start
+        var decodedRows = 0
+        while (decodedRows < height && pos < data.size) {
+            val repeat = (data[pos++].toInt() and 0xFF) + 1
+            val rowBuf = ByteArrayOutputStream(bytesPerLine)
+            while (rowBuf.size() < bytesPerLine && pos < data.size) {
+                val code = data[pos++].toInt() and 0xFF
+                when {
+                    code <= 127 -> {
+                        val px = data.copyOfRange(pos, pos + bppBytes)
+                        pos += bppBytes
+                        repeat(code + 1) { rowBuf.write(px) }
+                    }
+                    code == 128 -> repeat(bytesPerLine - rowBuf.size()) { rowBuf.write(0xFF) }
+                    else -> {
+                        val chunkLen = (257 - code) * bppBytes
+                        rowBuf.write(data, pos, chunkLen)
+                        pos += chunkLen
+                    }
+                }
+            }
+            val rowBytes = rowBuf.toByteArray()
+            repeat(minOf(repeat, height - decodedRows)) {
+                pixelsOut.write(rowBytes, 0, minOf(bytesPerLine, rowBytes.size))
+                decodedRows++
+            }
+        }
+        return pixelsOut.toByteArray()
     }
 
     fun decode(data: ByteArray): DecodedPwgRaster {
@@ -277,34 +368,7 @@ object PwgRasterEncoder {
         val bytesPerLine = getIntBE(hdr, 392)
         val cspace = getIntBE(hdr, 400)
         val bppBytes = bpp / 8
-
-        val pixelsOut = ByteArrayOutputStream(height * bytesPerLine)
-        var pos = 4 + PWG_HEADER_SIZE
-        var decodedRows = 0
-        while (decodedRows < height && pos < data.size) {
-            val repeat = (data[pos++].toInt() and 0xFF) + 1
-            val rowBuf = ByteArrayOutputStream(bytesPerLine)
-            while (rowBuf.size() < bytesPerLine && pos < data.size) {
-                val code = data[pos++].toInt() and 0xFF
-                if (code <= 127) {
-                    val count = code + 1
-                    val px = data.copyOfRange(pos, pos + bppBytes)
-                    pos += bppBytes
-                    repeat(count) { rowBuf.write(px) }
-                } else {
-                    val count = 257 - code
-                    val chunkLen = count * bppBytes
-                    rowBuf.write(data, pos, chunkLen)
-                    pos += chunkLen
-                }
-            }
-            val rowBytes = rowBuf.toByteArray()
-            val times = minOf(repeat, height - decodedRows)
-            repeat(times) {
-                pixelsOut.write(rowBytes, 0, minOf(bytesPerLine, rowBytes.size))
-                decodedRows++
-            }
-        }
+        val rawPixels = decompressBody(data, 4 + PWG_HEADER_SIZE, bytesPerLine, height, bppBytes)
 
         return DecodedPwgRaster(
             mediaClass = mediaClass,
@@ -317,7 +381,7 @@ object PwgRasterEncoder {
             bitsPerPixel = bpp,
             bytesPerLine = bytesPerLine,
             colorSpace = cspace,
-            rawPixels = pixelsOut.toByteArray(),
+            rawPixels = rawPixels,
         )
     }
 }

@@ -277,4 +277,6 @@
     <string name="home_summary_title">Maintenance so far</string>
     <string name="home_summary_body">%1$d purges • ≈%2$s ml of ink used • last purge: %3$s</string>
     <string name="home_summary_never">No purges yet. You will get a reminder when a printer sits idle too long.</string>
+    <string name="detail_report_compat">Report how it works with this printer</string>
+    <string name="detail_report_compat_hint">Opens a prefilled GitHub form with model and supported formats only (no IP address).</string>
 </resources>

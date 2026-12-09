@@ -14,9 +14,13 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
+from .hardware import classify_hardware
+
 logger = logging.getLogger("nozzle_guardian.ipp")
 
 IPP_VERSION = b"\x02\x00"
+IPP_VERSION_11 = b"\x01\x01"
+IPP_STATUS_VERSION_NOT_SUPPORTED = 0x0503
 IPP_OP_PRINT_JOB = 0x0002
 IPP_OP_GET_PRINTER_ATTRIBUTES = 0x000B
 
@@ -43,7 +47,7 @@ TAG_NATURAL_LANGUAGE = 0x48
 TAG_MIME_TYPE = 0x49
 TAG_MEMBER_NAME = 0x4A
 
-IPP_PATHS = ["/ipp/print", "/ipp/printer", "/ipp", "/"]
+IPP_PATHS = ["/ipp/print", "/ipp/printer", "/ipp", "/printer", "/"]
 
 REQUESTED_PRINTER_ATTRS = [
     "printer-name",
@@ -59,6 +63,7 @@ REQUESTED_PRINTER_ATTRS = [
     "print-color-mode-supported",
     "pwg-raster-document-resolution-supported",
     "pwg-raster-document-type-supported",
+    "urf-supported",
     "marker-names",
     "marker-levels",
     "marker-types",
@@ -92,9 +97,10 @@ def build_get_printer_attributes_request(
     printer_uri: str,
     requested_attributes: Optional[List[str]] = None,
     request_id: int = 1,
+    version: bytes = IPP_VERSION,
 ) -> bytes:
     """Encodes an RFC 8011 Get-Printer-Attributes (0x000B) binary IPP request."""
-    buf = bytearray(IPP_VERSION)
+    buf = bytearray(version)
     buf.extend(struct.pack(">HI", IPP_OP_GET_PRINTER_ATTRIBUTES, request_id))
     buf.append(TAG_OPERATION_ATTRIBUTES)
     buf.extend(_encode_attr(TAG_CHARSET, "attributes-charset", b"utf-8"))
@@ -119,9 +125,10 @@ def build_print_job_request(
     job_name: str = "Nozzle Guardian Purge",
     request_id: int = 2,
     media_type: Optional[str] = None,
+    version: bytes = IPP_VERSION,
 ) -> bytes:
     """Encodes an RFC 8011 Print-Job (0x0002) binary IPP header."""
-    buf = bytearray(IPP_VERSION)
+    buf = bytearray(version)
     buf.extend(struct.pack(">HI", IPP_OP_PRINT_JOB, request_id))
     buf.append(TAG_OPERATION_ATTRIBUTES)
     buf.extend(_encode_attr(TAG_CHARSET, "attributes-charset", b"utf-8"))
@@ -233,26 +240,36 @@ async def query_ipp_attributes(
             for path in IPP_PATHS:
                 http_url = f"{http_scheme}://{host}:{port}{path}"
                 ipp_uri = f"{ipp_scheme}://{host}:{port}{path}"
-                req_bytes = build_get_printer_attributes_request(ipp_uri)
-                try:
-                    resp = await client.post(
-                        http_url,
-                        content=req_bytes,
-                        headers={"Content-Type": "application/ipp"},
-                        timeout=timeout_sec,
-                    )
-                    if resp.status_code == 200:
+                for version in (IPP_VERSION, IPP_VERSION_11):
+                    req_bytes = build_get_printer_attributes_request(ipp_uri, version=version)
+                    try:
+                        resp = await client.post(
+                            http_url,
+                            content=req_bytes,
+                            headers={"Content-Type": "application/ipp"},
+                            timeout=timeout_sec,
+                        )
+                    except Exception as exc:
+                        last_err = str(exc)
+                        break
+                    if resp.status_code != 200:
+                        break
+                    try:
                         status_code, attrs = parse_ipp_response(resp.content)
-                        if status_code < 0x0400 or attrs:
-                            return IppAttributesResult(
-                                success=True,
-                                status_code=status_code,
-                                endpoint_path=path,
-                                scheme=ipp_scheme,
-                                attributes=attrs,
-                            )
-                except Exception as exc:
-                    last_err = str(exc)
+                    except Exception as exc:
+                        last_err = str(exc)
+                        break
+                    if status_code == IPP_STATUS_VERSION_NOT_SUPPORTED and version == IPP_VERSION:
+                        continue  # older firmware: retry the same path with IPP/1.1
+                    if status_code < 0x0400 or attrs:
+                        return IppAttributesResult(
+                            success=True,
+                            status_code=status_code,
+                            endpoint_path=path,
+                            scheme=ipp_scheme,
+                            attributes=attrs,
+                        )
+                    break
         return IppAttributesResult(success=False, error=last_err or "IPP attributes probe failed")
     finally:
         if close_client:
@@ -278,34 +295,37 @@ async def send_ipp_print_job(
     http_url = f"{http_scheme}://{host}:{port}{endpoint_path}"
     ipp_uri = f"{ipp_scheme}://{host}:{port}{endpoint_path}"
 
-    ipp_header = build_print_job_request(
-        printer_uri=ipp_uri,
-        doc_format=doc_format,
-        media=media,
-        color_mode=color_mode,
-        media_type=media_type,
-    )
-    body = ipp_header + payload
-
     close_client = client is None
     if client is None:
         client = httpx.AsyncClient(verify=False, timeout=timeout_sec)
 
     try:
-        resp = await client.post(
-            http_url,
-            content=body,
-            headers={"Content-Type": "application/ipp"},
-            timeout=timeout_sec,
-        )
-        if resp.status_code != 200:
-            return False, f"HTTP {resp.status_code} from IPP endpoint {http_url}"
-        status_code, attrs = parse_ipp_response(resp.content)
-        if status_code < 0x0100:
-            job_id = attrs.get("job-id", "ok")
-            return True, f"Accepted by printer ({doc_format}, job={job_id})"
-        status_msg = attrs.get("status-message", f"IPP error 0x{status_code:04x}")
-        return False, f"IPP rejected job (0x{status_code:04x}): {status_msg}"
+        for version in (IPP_VERSION, IPP_VERSION_11):
+            ipp_header = build_print_job_request(
+                printer_uri=ipp_uri,
+                doc_format=doc_format,
+                media=media,
+                color_mode=color_mode,
+                media_type=media_type,
+                version=version,
+            )
+            resp = await client.post(
+                http_url,
+                content=ipp_header + payload,
+                headers={"Content-Type": "application/ipp"},
+                timeout=timeout_sec,
+            )
+            if resp.status_code != 200:
+                return False, f"HTTP {resp.status_code} from IPP endpoint {http_url}"
+            status_code, attrs = parse_ipp_response(resp.content)
+            if status_code == IPP_STATUS_VERSION_NOT_SUPPORTED and version == IPP_VERSION:
+                continue  # older firmware: resend as IPP/1.1
+            if status_code < 0x0100:
+                job_id = attrs.get("job-id", "ok")
+                return True, f"Accepted by printer ({doc_format}, job={job_id})"
+            status_msg = attrs.get("status-message", f"IPP error 0x{status_code:04x}")
+            return False, f"IPP rejected job (0x{status_code:04x}): {status_msg}"
+        return False, "Printer rejected both IPP/2.0 and IPP/1.1"
     except Exception as exc:
         return False, f"IPP transmission failed: {exc}"
     finally:
@@ -459,11 +479,7 @@ async def discover_printers(
             marker_types = attrs.get("marker-types") or []
             if isinstance(marker_types, str):
                 marker_types = [marker_types]
-            is_laser = any("toner" in str(mt).lower() for mt in marker_types) or "laser" in model.lower()
-            head_tech = "laser" if is_laser else (
-                "thermal" if any(k in model.lower() for k in ("canon", "megatank", "pixma", "maxify", "hp ", "smart tank", "deskjet", "officejet", "envy"))
-                else "piezo"
-            )
+            printer_kind, head_tech = classify_hardware(model, marker_types)
             formats = attrs.get("document-format-supported") or []
             if isinstance(formats, str):
                 formats = [formats]
@@ -473,7 +489,7 @@ async def discover_printers(
                 "use_tls": res.scheme == "ipps",
                 "endpoint_path": res.endpoint_path,
                 "make_and_model": model,
-                "printer_kind": "laser" if is_laser else "inkjet",
+                "printer_kind": printer_kind,
                 "head_technology": head_tech,
                 "media_default": str(attrs.get("media-default") or "iso_a4_210x297mm"),
                 "supported_formats": formats,

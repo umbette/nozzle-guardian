@@ -31,12 +31,16 @@ import com.umbette.nozzleguardian.engine.PwgRasterEncoder
 import com.umbette.nozzleguardian.engine.RasterSurface
 import com.umbette.nozzleguardian.engine.SnmpCodec
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -139,16 +143,25 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
         val error: String? = null,
     )
 
-    private fun probeIpp(host: String, port: Int, preferTls: Boolean, state: GuardianState): IppProbeResult {
+    private fun probeIpp(
+        host: String,
+        port: Int,
+        preferTls: Boolean,
+        state: GuardianState,
+        preferredPath: String? = null,
+        timeoutMs: Int = 3500,
+    ): IppProbeResult {
         val schemes = if (preferTls) listOf("https" to true, "http" to false) else listOf("http" to false, "https" to true)
+        val paths = (listOfNotNull(preferredPath?.takeIf { it.startsWith("/") }) + IppCodec.IPP_PATHS).distinct()
         for ((httpScheme, isTls) in schemes) {
             val ippScheme = if (isTls) "ipps" else "ipp"
-            for (path in IppCodec.IPP_PATHS) {
+            for (path in paths) {
                 val uri = "$ippScheme://$host:$port$path"
-                val req = IppCodec.buildGetPrinterAttributesRequest(uri)
-                val res = postIpp(host, port, httpScheme, path, req, state, 3500)
-                if (res != null) {
-                    val (_, parsed) = res
+                for (version in listOf(IppCodec.IPP_VERSION_20, IppCodec.IPP_VERSION_11)) {
+                    val req = IppCodec.buildGetPrinterAttributesRequest(uri, version = version)
+                    val (_, parsed) = postIpp(host, port, httpScheme, path, req, state, timeoutMs) ?: break
+                    // Older firmware answers "version not supported": retry the same path as IPP/1.1.
+                    if (parsed.statusCode == IppCodec.STATUS_VERSION_NOT_SUPPORTED && version === IppCodec.IPP_VERSION_20) continue
                     if (parsed.statusCode < 0x0400 || parsed.attributes.isNotEmpty()) {
                         return IppProbeResult(
                             success = true,
@@ -158,6 +171,7 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                             attributes = parsed,
                         )
                     }
+                    break
                 }
             }
         }
@@ -252,8 +266,12 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             val supportedFormats = attrs?.stringList("document-format-supported").orEmpty()
             val mediaSupported = attrs?.stringList("media-supported").orEmpty()
             val mediaDefault = IppCodec.negotiateMedia(preferredMedia, attrs?.firstString("media-default"), mediaSupported)
+            val urfSupported = attrs?.stringList("urf-supported").orEmpty()
+            // AirPrint-only printers describe resolutions and colour spaces through urf-supported.
             val pwgResolutions = IppCodec.parsePwgResolutions(attrs?.attributes?.get("pwg-raster-document-resolution-supported"))
+                .ifEmpty { IppCodec.parseUrfResolutions(urfSupported) }
             val pwgDocTypes = attrs?.stringList("pwg-raster-document-type-supported").orEmpty().map { it.lowercase() }
+                .ifEmpty { IppCodec.urfTypesAsPwg(urfSupported) }
             val printColorModes = attrs?.stringList("print-color-mode-supported").orEmpty().map { it.lowercase() }
             val mediaTypes = attrs?.stringList("media-type-supported").orEmpty().map { it.lowercase() }
 
@@ -268,8 +286,8 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
 
             val snmpMarkers = finalSnmp?.markers.orEmpty()
             val hasInkFromIppOrSnmp = ippMarkers.any { it.hasReliableInkLevel } || snmpMarkers.any { it.hasReliableInkLevel }
-            val modelLow = (model + " " + (ews?.makeAndModel ?: "")).lowercase()
-            val ewsMarkers = if (!hasInkFromIppOrSnmp && listOf("hp", "deskjet", "officejet", "smart tank", "laserjet", "envy").any { it in modelLow }) {
+            val isHp = IppCodec.detectBrand(model + " " + (ews?.makeAndModel ?: "")) == "hp"
+            val ewsMarkers = if (!hasInkFromIppOrSnmp && isHp) {
                 probeHpConsumables(host.trim(), port, useTls, state)
             } else {
                 emptyList()
@@ -314,6 +332,9 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
         val fmt = docFormat.lowercase().trim()
         if (fmt == "image/pwg-raster") {
             return PwgRasterEncoder.encode(surface, dpi = dpi, mediaName = media, mediaType = mediaType)
+        }
+        if (fmt == "image/urf") {
+            return PwgRasterEncoder.encodeUrf(surface, dpi = dpi)
         }
 
         val bmp = Bitmap.createBitmap(surface.pixels, surface.width, surface.height, Bitmap.Config.ARGB_8888)
@@ -373,7 +394,7 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             val gen = PatternGenerator(dpi = negotiatedDpi, mediaName = st.mediaDefault)
             var lastOutcome = PurgeOutcome(false, "No supported format succeeded", mode.code)
             for (docFormat in formatsToTry) {
-                val useRgbForPwg = (docFormat == "image/pwg-raster" && forceRgb)
+                val useRgbForPwg = (docFormat in IppCodec.RASTER_FORMATS && forceRgb)
                 val surface = gen.buildPurgeSurface(mode, forceRgb = useRgbForPwg)
                 val payload = encodeSurfaceForFormat(surface, docFormat, gen.dpi, st.mediaDefault, pwgMediaType)
                 lastOutcome = submitIppJob(host, port, st, payload, docFormat, colorMode, mode.code, 0, mediaType)
@@ -441,7 +462,7 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
         val gen = PatternGenerator(dpi = negotiatedDpi, mediaName = st.mediaDefault)
         var lastOutcome = PurgeOutcome(false, "No supported format succeeded.", label)
         for (docFormat in formatsToTry) {
-            val useRgbForPwg = (docFormat == "image/pwg-raster" && forceRgb)
+            val useRgbForPwg = (docFormat in IppCodec.RASTER_FORMATS && forceRgb)
             val built = gen.buildSurgicalBatchSheet(targets, bursts, st.headTechnology, forceRgb = useRgbForPwg)
             val payload = encodeSurfaceForFormat(built.surface, docFormat, gen.dpi, st.mediaDefault, pwgMediaType)
             lastOutcome = submitIppJob(host, port, st, payload, docFormat, colorMode, label, built.effectiveBursts, mediaType)
@@ -465,18 +486,24 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
         val httpScheme = if (st.usedTls) "https" else "http"
         val ippScheme = if (st.usedTls) "ipps" else "ipp"
         val ippUri = "$ippScheme://$host:$port${st.endpointPath}"
-        val header = IppCodec.buildPrintJobRequest(
-            printerUri = ippUri,
-            docFormat = docFormat,
-            media = st.mediaDefault,
-            colorMode = colorMode,
-            mediaType = mediaType,
-        )
-        val body = header + payload
-        val res = postIpp(host, port, httpScheme, st.endpointPath, body, state, 25000)
-            ?: return PurgeOutcome(false, "Errore invio IPP a $ippUri", modeLabel, docFormat, effectiveBursts)
-        val (_, parsed) = res
-        return if (parsed.statusCode < 0x0100) {
+        var parsed: IppResponse? = null
+        for (version in listOf(IppCodec.IPP_VERSION_20, IppCodec.IPP_VERSION_11)) {
+            val header = IppCodec.buildPrintJobRequest(
+                printerUri = ippUri,
+                docFormat = docFormat,
+                media = st.mediaDefault,
+                colorMode = colorMode,
+                mediaType = mediaType,
+                version = version,
+            )
+            val res = postIpp(host, port, httpScheme, st.endpointPath, header + payload, state, 25000)
+                ?: return PurgeOutcome(false, "Errore invio IPP a $ippUri", modeLabel, docFormat, effectiveBursts)
+            parsed = res.second
+            // Older firmware: resend the same job as IPP/1.1.
+            if (parsed.statusCode != IppCodec.STATUS_VERSION_NOT_SUPPORTED) break
+        }
+        val reply = parsed ?: return PurgeOutcome(false, "Errore invio IPP a $ippUri", modeLabel, docFormat, effectiveBursts)
+        return if (reply.statusCode < 0x0100) {
             PurgeOutcome(
                 success = true,
                 message = "Job accettato ($docFormat, ${st.headTechnology.name})",
@@ -485,16 +512,18 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                 effectiveBursts = effectiveBursts,
             )
         } else {
-            val reason = parsed.firstString("status-message") ?: "IPP 0x%04x".format(parsed.statusCode)
+            val reason = reply.firstString("status-message") ?: "IPP 0x%04x".format(reply.statusCode)
             PurgeOutcome(false, "Rifiutato dalla stampante: $reason", modeLabel, docFormat, effectiveBursts)
         }
     }
+
+    private data class NsdHit(val name: String, val port: Int, val resourcePath: String?)
 
     suspend fun discoverLanPrinters(timeoutMs: Long = 3500L): List<DiscoveredPrinter> = withContext(Dispatchers.IO) {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val mLock = wifi?.createMulticastLock("nozzle_guardian_nsd")?.apply { setReferenceCounted(false) }
         val nsdManager = context.applicationContext.getSystemService(Context.NSD_SERVICE) as NsdManager
-        val rawFound = ConcurrentHashMap<String, Pair<String, Int>>()
+        val rawFound = ConcurrentHashMap<String, NsdHit>()
         val listeners = mutableListOf<NsdManager.DiscoveryListener>()
 
         try {
@@ -503,9 +532,9 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                 val listener = object : NsdManager.DiscoveryListener {
                     override fun onDiscoveryStarted(regType: String) = Unit
                     override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-                        resolveNsdService(nsdManager, serviceInfo) { host, port, name ->
+                        resolveNsdService(nsdManager, serviceInfo) { host, port, name, rp ->
                             if (host.isNotBlank()) {
-                                rawFound.putIfAbsent("$host:$port", name to port)
+                                rawFound.putIfAbsent("$host:$port", NsdHit(name, port, rp))
                             }
                         }
                     }
@@ -525,46 +554,61 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
         }
 
         val state = stateStore.loadState()
-        rawFound.entries.mapNotNull { (key, pair) ->
-            val host = key.substringBeforeLast(':')
-            val port = pair.second
-            val probe = probeIpp(host, port, port == 443 || port == 631, state)
-            if (probe.success && probe.attributes != null) {
-                val attrs = probe.attributes
-                val model = attrs.firstString("printer-make-and-model")
-                    ?: attrs.firstString("printer-name")
-                    ?: pair.first
-                val mTypes = attrs.stringList("marker-types")
-                val (kind, headTech) = IppCodec.classifyHardware(model, mTypes)
-                DiscoveredPrinter(
-                    host = host,
-                    port = port,
-                    useTls = probe.useTls,
-                    endpointPath = probe.path,
-                    makeAndModel = model,
-                    printerKind = kind,
-                    headTechnology = headTech,
-                    mediaDefault = attrs.firstString("media-default") ?: "iso_a4_210x297mm",
-                    supportedFormats = attrs.stringList("document-format-supported"),
-                    source = "android-nsd",
-                )
-            } else {
-                DiscoveredPrinter(
-                    host = host,
-                    port = port,
-                    useTls = false,
-                    makeAndModel = pair.first,
-                    source = "android-nsd",
-                )
+        val viaMdns = rawFound.entries.map { (key, hit) ->
+            async {
+                val host = key.substringBeforeLast(':')
+                val probe = probeIpp(host, hit.port, hit.port == 443 || hit.port == 631, state, preferredPath = hit.resourcePath)
+                discoveredFromProbe(host, hit.port, probe, hit.name, "android-nsd")
             }
+        }.awaitAll()
+        if (viaMdns.isNotEmpty()) return@withContext viaMdns
+
+        // mDNS found nothing (blocked multicast, printer not announcing): scan the Wi-Fi /24 on port 631.
+        val neighbours = LocalNetworkDetector.wifiNeighbourHosts(context.applicationContext)
+        val open631 = neighbours.chunked(64).flatMap { chunk ->
+            chunk.map { host -> async { host.takeIf { isTcpPortOpen(it, 631, 350) } } }.awaitAll().filterNotNull()
         }
+        open631.map { host ->
+            async {
+                val probe = probeIpp(host, 631, preferTls = false, state = state, timeoutMs = 2500)
+                if (probe.success) discoveredFromProbe(host, 631, probe, host, "lan-scan") else null
+            }
+        }.awaitAll().filterNotNull()
+    }
+
+    private fun isTcpPortOpen(host: String, port: Int, timeoutMs: Int): Boolean = runCatching {
+        Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
+        true
+    }.getOrDefault(false)
+
+    private fun discoveredFromProbe(host: String, port: Int, probe: IppProbeResult, fallbackName: String, source: String): DiscoveredPrinter {
+        val attrs = probe.attributes
+        if (!probe.success || attrs == null) {
+            return DiscoveredPrinter(host = host, port = port, useTls = false, makeAndModel = fallbackName, source = source)
+        }
+        val model = attrs.firstString("printer-make-and-model")
+            ?: attrs.firstString("printer-name")
+            ?: fallbackName
+        val (kind, headTech) = IppCodec.classifyHardware(model, attrs.stringList("marker-types"))
+        return DiscoveredPrinter(
+            host = host,
+            port = port,
+            useTls = probe.useTls,
+            endpointPath = probe.path,
+            makeAndModel = model,
+            printerKind = kind,
+            headTechnology = headTech,
+            mediaDefault = attrs.firstString("media-default") ?: "iso_a4_210x297mm",
+            supportedFormats = attrs.stringList("document-format-supported"),
+            source = source,
+        )
     }
 
     @Suppress("DEPRECATION")
     private fun resolveNsdService(
         nsdManager: NsdManager,
         serviceInfo: NsdServiceInfo,
-        onResolved: (String, Int, String) -> Unit,
+        onResolved: (String, Int, String, String?) -> Unit,
     ) {
         val done = AtomicBoolean(false)
         val listener = object : NsdManager.ResolveListener {
@@ -577,7 +621,10 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                     resolved.host
                 }
                 val ip = hostAddr?.hostAddress ?: return
-                onResolved(ip, resolved.port.takeIf { it > 0 } ?: 631, resolved.serviceName ?: "Stampante Wi-Fi")
+                // DNS-SD TXT "rp" is the IPP resource path without the leading slash (e.g. "ipp/print").
+                val rp = runCatching { resolved.attributes["rp"]?.toString(Charsets.UTF_8) }.getOrNull()
+                    ?.trim()?.trimStart('/')?.takeIf { it.isNotEmpty() }?.let { "/$it" }
+                onResolved(ip, resolved.port.takeIf { it > 0 } ?: 631, resolved.serviceName ?: "Stampante Wi-Fi", rp)
             }
         }
         runCatching { nsdManager.resolveService(serviceInfo, listener) }

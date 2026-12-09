@@ -23,7 +23,9 @@ data class IppResponse(
  * Pure-Kotlin RFC 8011 IPP binary codec, format/media negotiator, and printer hardware classifier.
  */
 object IppCodec {
-    private val IPP_VERSION = byteArrayOf(0x02, 0x00)
+    val IPP_VERSION_20 = byteArrayOf(0x02, 0x00)
+    val IPP_VERSION_11 = byteArrayOf(0x01, 0x01)
+    const val STATUS_VERSION_NOT_SUPPORTED = 0x0503
     const val OP_PRINT_JOB = 0x0002
     const val OP_GET_PRINTER_ATTRIBUTES = 0x000B
 
@@ -48,14 +50,18 @@ object IppCodec {
     const val TAG_MIME_TYPE = 0x49
     const val TAG_MEMBER_NAME = 0x4A
 
-    val IPP_PATHS = listOf("/ipp/print", "/ipp/printer", "/ipp", "/")
+    val IPP_PATHS = listOf("/ipp/print", "/ipp/printer", "/ipp", "/printer", "/")
 
     val FORMAT_PREFERENCE = listOf(
         "image/pwg-raster",
+        "image/urf",
         "application/pdf",
-        "image/png",
         "image/jpeg",
+        "image/png",
     )
+
+    /** Raster formats rendered at the printer's native resolution and colour space. */
+    val RASTER_FORMATS = setOf("image/pwg-raster", "image/urf")
 
     val REQUESTED_PRINTER_ATTRS = listOf(
         "printer-name",
@@ -71,6 +77,7 @@ object IppCodec {
         "print-color-mode-supported",
         "pwg-raster-document-resolution-supported",
         "pwg-raster-document-type-supported",
+        "urf-supported",
         "marker-names",
         "marker-levels",
         "marker-types",
@@ -109,9 +116,10 @@ object IppCodec {
         printerUri: String,
         requestedAttributes: List<String> = REQUESTED_PRINTER_ATTRS,
         requestId: Int = 1,
+        version: ByteArray = IPP_VERSION_20,
     ): ByteArray {
         val out = ByteArrayOutputStream(512)
-        out.write(IPP_VERSION)
+        out.write(version)
         writeShortBE(out, OP_GET_PRINTER_ATTRIBUTES)
         writeIntBE(out, requestId)
         out.write(TAG_OPERATION_ATTRIBUTES)
@@ -134,9 +142,10 @@ object IppCodec {
         jobName: String = "Nozzle Guardian Purge",
         requestId: Int = 2,
         mediaType: String? = null,
+        version: ByteArray = IPP_VERSION_20,
     ): ByteArray {
         val out = ByteArrayOutputStream(384)
-        out.write(IPP_VERSION)
+        out.write(version)
         writeShortBE(out, OP_PRINT_JOB)
         writeIntBE(out, requestId)
         out.write(TAG_OPERATION_ATTRIBUTES)
@@ -226,20 +235,106 @@ object IppCodec {
         return IppResponse(statusCode = statusCode, attributes = attrs)
     }
 
+    // Same rules as src/hardware.py: keep both in step. Marker types win over model names.
+    private val BRAND_PATTERNS = listOf(
+        "epson" to Regex("""\bepson\b|\becotank\b|\bworkforce\b|\bsurecolor\b|\bexpression\b"""),
+        "canon" to Regex("""\bcanon\b|\bpixma\b|\bmaxify\b|\bmegatank\b|\bimageprograf\b|\bi-sensys\b|\bimageclass\b|\bimagerunner\b|\bsatera\b"""),
+        "hp" to Regex("""\bhp\b|hewlett|\bdeskjet\b|\bofficejet\b|\blaserjet\b|\bpagewide\b|\bsmart tank\b|\benvy\b|\bdesignjet\b"""),
+        "brother" to Regex("""\bbrother\b|\b(mfc|dcp|hl)-[a-z]?\d"""),
+        "lexmark" to Regex("""\blexmark\b"""),
+        "kodak" to Regex("""\bkodak\b"""),
+        "ricoh" to Regex("""\bricoh\b|\baficio\b|\bnashuatec\b|\bgestetner\b"""),
+        "xerox" to Regex("""\bxerox\b|\bversalink\b|\baltalink\b|\bphaser\b|\bworkcentre\b|\bapeos\b"""),
+        "kyocera" to Regex("""\bkyocera\b|\becosys\b|\btaskalfa\b"""),
+        "samsung" to Regex("""\bsamsung\b|\bxpress\b"""),
+        "sharp" to Regex("""\bsharp\b"""),
+        "konica" to Regex("""\bkonica\b|\bminolta\b|\bbizhub\b|\bineo\b"""),
+        "oki" to Regex("""\boki\b|\bokidata\b"""),
+        "pantum" to Regex("""\bpantum\b"""),
+        "dell" to Regex("""\bdell\b"""),
+        "toshiba" to Regex("""\btoshiba\b|\be-studio\b"""),
+    )
+
+    private val INKJET_MODEL_PATTERN = Regex(
+        """\b(mfc|dcp|hl)-[jt]\d""" +
+            """|(?<![\w-])(et|l|xp|wf|px|ew|ep|sc)-?\d""" +
+            """|\bwf-[cm]\d""" +
+            """|\bpixma\b|\bmaxify\b|\bmegatank\b|\bimageprograf\b""" +
+            """|\b(ts|tr|mg|mx|ip|ix|ib|mb|gm)\d{3,4}\b""" +
+            """|(?<![\w-])g\d{3,4}\b""" +
+            """|\bdeskjet\b|\bofficejet\b|\benvy\b|\bsmart tank\b|\bink tank\b|\bpagewide\b|\bdesignjet\b""" +
+            """|\bgeljet\b|\bricoh sg\b|\bsg \d{4}""" +
+            """|\bkodak (esp|hero|verite)\b""",
+    )
+
+    private val LASER_MODEL_PATTERN = Regex(
+        """laser|\blaserjet\b|\bneverstop\b""" +
+            """|\b(mfc|dcp|hl)-(l|\d)""" +
+            """|\becosys\b|\btaskalfa\b|\bkyocera\b""" +
+            """|\bphaser\b|\bversalink\b|\baltalink\b|\bworkcentre\b|\bxerox\b|\bapeos\b""" +
+            """|\bi-sensys\b|\bimageclass\b|\bimagerunner\b|\bsatera\b|\blbp\d|\bmf\d{3,4}""" +
+            """|\bbizhub\b|\bineo\b|\bkonica\b|\bpantum\b|\bxpress\b|\bsamsung\b""" +
+            """|\bsharp\b|\bmx-\d|\boki\b|\bokidata\b|\bmc\d{3}|\bc\d{3}dn\b""" +
+            """|\bricoh\b|\baficio\b|\bim c?\d|\bsp \d""" +
+            """|\be-studio\b|\btoshiba\b""",
+    )
+
+    private val THERMAL_BRANDS = setOf("canon", "hp", "lexmark", "kodak")
+    private val LASER_ONLY_BRANDS = setOf("xerox", "kyocera", "samsung", "sharp", "konica", "oki", "pantum", "toshiba")
+    private val INK_MARKERS = setOf("ink", "ink-cartridge", "inkcartridge", "waste-ink", "wasteink")
+    private val TONER_MARKERS = listOf("toner", "opc", "developer", "fuser", "drum", "waste-toner", "wastetoner")
+
+    val SIX_TANK_MODELS = listOf(
+        "et-8550", "et-8500", "l8180", "l8160", "l8050", "l18050",
+        "xp-15000", "xp-15100", "xp-8700", "xp-8600", "xp-8500",
+        "xp-970", "xp-960", "xp-950", "xp-860", "xp-850",
+    )
+
+    fun detectBrand(model: String): String {
+        val low = model.lowercase()
+        return BRAND_PATTERNS.firstOrNull { (_, re) -> re.containsMatchIn(low) }?.first ?: "other"
+    }
+
     fun classifyHardware(modelOrText: String, markerTypes: List<String>): Pair<PrinterKind, HeadTechnology> {
         val low = modelOrText.lowercase()
-        val mtLow = markerTypes.joinToString(" ").lowercase()
-        if (
-            "toner" in mtLow ||
-            "fuser" in mtLow ||
-            listOf("laserjet", "color laser", "hl-l", "mfc-l", "ecosys", "phaser", "versalink").any { it in low }
-        ) {
-            return PrinterKind.LASER to HeadTechnology.LASER
+        val brand = detectBrand(low)
+        val types = markerTypes.map { it.lowercase().trim() }
+        val hasToner = types.any { t -> TONER_MARKERS.any { it in t } }
+        val hasInk = types.any { t -> t in INK_MARKERS || (t.startsWith("ink") && "ribbon" !in t) }
+
+        if (hasToner && !hasInk) return PrinterKind.LASER to HeadTechnology.LASER
+
+        val isInkjet = hasInk || INKJET_MODEL_PATTERN.containsMatchIn(low)
+        if (!isInkjet) {
+            if (brand in LASER_ONLY_BRANDS || LASER_MODEL_PATTERN.containsMatchIn(low)) {
+                return PrinterKind.LASER to HeadTechnology.LASER
+            }
+            if (brand == "lexmark") return PrinterKind.LASER to HeadTechnology.LASER
+            if ("productusagedyn" in low) return PrinterKind.INKJET to HeadTechnology.THERMAL
         }
-        if (listOf("canon", "megatank", "pixma", "maxify", "hp ", "smart tank", "deskjet", "officejet", "envy", "productusagedyn", "lexmark").any { it in low }) {
-            return PrinterKind.INKJET to HeadTechnology.THERMAL
-        }
+        if (brand in THERMAL_BRANDS) return PrinterKind.INKJET to HeadTechnology.THERMAL
         return PrinterKind.INKJET to HeadTechnology.PIEZO
+    }
+
+    /** DPI values from urf-supported tokens such as "RS300-600". */
+    fun parseUrfResolutions(urfSupported: List<String>): List<Int> {
+        val out = linkedSetOf<Int>()
+        urfSupported.forEach { tok ->
+            val t = tok.trim().uppercase()
+            if (t.startsWith("RS")) {
+                t.removePrefix("RS").split("-").mapNotNull { it.toIntOrNull() }.filter { it > 0 }.forEach { out.add(it) }
+            }
+        }
+        return out.sorted()
+    }
+
+    /** Maps URF colour tokens (W8, SRGB24) onto PWG type names (sgray_8, srgb_8). */
+    fun urfTypesAsPwg(urfSupported: List<String>): List<String> {
+        val toks = urfSupported.map { it.trim().uppercase() }.toSet()
+        return buildList {
+            if ("W8" in toks) add("sgray_8")
+            if ("SRGB24" in toks) add("srgb_8")
+        }
     }
 
     fun parsePwgResolutions(rawValues: List<Any>?): List<Int> {
@@ -262,8 +357,7 @@ object IppCodec {
 
     fun detectInkProfile(model: String, markers: List<MarkerSupply>): Pair<Int, String> {
         val low = model.lowercase()
-        val sixTankModels = listOf("et-8550", "et-8500", "l8180", "l8160", "l8050", "l18050", "xp-15000", "xp-8700", "xp-8600", "xp-8500")
-        if (sixTankModels.any { it in low }) {
+        if (SIX_TANK_MODELS.any { it in low }) {
             return maxOf(6, markers.size) to "cmyk6"
         }
         val inkMarkers = markers.filter {
@@ -287,7 +381,8 @@ object IppCodec {
         for (candidate in FORMAT_PREFERENCE) {
             if (candidate in normalized) return candidate
         }
-        return "image/png"
+        // Nothing we know is advertised: JPEG is mandatory for AirPrint / IPP Everywhere.
+        return "image/jpeg"
     }
 
     fun getFallbackFormats(primaryFormat: String, supportedFormats: List<String>): List<String> {

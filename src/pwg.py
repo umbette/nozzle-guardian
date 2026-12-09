@@ -1,7 +1,7 @@
 """
 Pure-Python PWG-Raster (PWG 5102.4) & Multi-Format Raster Encoder
 =================================================================
-Generates driverless image/pwg-raster, application/pdf, image/png, and image/jpeg
+Generates driverless image/pwg-raster, image/urf (Apple Raster), application/pdf, image/png, and image/jpeg
 streams directly from Pillow images without requiring CUPS, cupsfilter, or Ghostscript.
 """
 
@@ -143,8 +143,14 @@ def encode_pwg_raster(
 
     out = bytearray(PWG_MAGIC)
     out.extend(header)
+    out.extend(_compress_raster_body(work.tobytes(), width, height, bpp_bytes))
+    return bytes(out)
 
-    raw_pixels = work.tobytes()
+
+def _compress_raster_body(raw_pixels: bytes, width: int, height: int, bpp_bytes: int) -> bytes:
+    """Line-repeat + PackBits body shared by PWG-Raster and Apple Raster (URF)."""
+    bytes_per_line = width * bpp_bytes
+    out = bytearray()
     y = 0
     while y < height:
         row = raw_pixels[y * bytes_per_line : (y + 1) * bytes_per_line]
@@ -159,8 +165,104 @@ def encode_pwg_raster(
         out.append(repeat - 1)
         out.extend(_packbits_encode_row(row, bpp_bytes))
         y += repeat
-
     return bytes(out)
+
+
+URF_MAGIC = b"UNIRAST\x00"
+URF_HEADER_SIZE = 32
+URF_CSPACE_SGRAY = 0
+URF_CSPACE_SRGB = 1
+
+
+def encode_urf(img: Image.Image, dpi: int = 300, quality: int = 4) -> bytes:
+    """
+    Encodes a Pillow Image into a single-page Apple Raster (image/urf) stream.
+    AirPrint printers must accept URF, so it covers most Wi-Fi printers that
+    do not advertise PWG-Raster. 'L' images become W8 (sGray), anything else SRGB24.
+    """
+    if img.mode == "L":
+        work, bpp, cspace = img, 8, URF_CSPACE_SGRAY
+    else:
+        work, bpp, cspace = img.convert("RGB"), 24, URF_CSPACE_SRGB
+    width, height = work.size
+
+    page = bytearray(URF_HEADER_SIZE)
+    page[0] = bpp
+    page[1] = cspace
+    page[2] = 1  # simplex
+    page[3] = max(3, min(5, int(quality)))
+    struct.pack_into(">3I", page, 12, width, height, int(dpi))
+
+    out = bytearray(URF_MAGIC)
+    out.extend(struct.pack(">I", 1))
+    out.extend(page)
+    out.extend(_compress_raster_body(work.tobytes(), width, height, bpp // 8))
+    return bytes(out)
+
+
+def decode_urf(data: bytes) -> Tuple[dict, bytes]:
+    """Decodes the first page of an Apple Raster stream (used by tests and diagnostics)."""
+    if not data.startswith(URF_MAGIC) or len(data) < 12 + URF_HEADER_SIZE:
+        raise ValueError("Invalid URF stream")
+    pages = struct.unpack_from(">I", data, 8)[0]
+    hdr = data[12 : 12 + URF_HEADER_SIZE]
+    bpp, cspace, duplex, quality = hdr[0], hdr[1], hdr[2], hdr[3]
+    width, height, dpi = struct.unpack_from(">3I", hdr, 12)
+    meta = {"pages": pages, "bpp": bpp, "colorspace": cspace, "duplex": duplex,
+            "quality": quality, "width": width, "height": height, "dpi": dpi}
+    pixels = _decompress_raster_body(data, 12 + URF_HEADER_SIZE, width * (bpp // 8), height, bpp // 8)
+    return meta, pixels
+
+
+def _decompress_raster_body(data: bytes, pos: int, bytes_per_line: int, height: int, bpp_bytes: int) -> bytes:
+    rows_out = bytearray()
+    decoded_rows = 0
+    while decoded_rows < height and pos < len(data):
+        repeat = data[pos] + 1
+        pos += 1
+        row_buf = bytearray()
+        while len(row_buf) < bytes_per_line and pos < len(data):
+            code = data[pos]
+            pos += 1
+            if code <= 127:
+                count = code + 1
+                px = data[pos : pos + bpp_bytes]
+                pos += bpp_bytes
+                row_buf.extend(px * count)
+            elif code >= 129:
+                count = 257 - code
+                chunk = data[pos : pos + count * bpp_bytes]
+                pos += count * bpp_bytes
+                row_buf.extend(chunk)
+            else:  # 0x80: fill the rest of the line with white (Apple Raster)
+                row_buf.extend(b"\xff" * (bytes_per_line - len(row_buf)))
+        for _ in range(min(repeat, height - decoded_rows)):
+            rows_out.extend(row_buf[:bytes_per_line])
+            decoded_rows += 1
+    return bytes(rows_out)
+
+
+def parse_urf_resolutions(urf_supported) -> list:
+    """Extracts DPI values from urf-supported tokens such as 'RS300-600'."""
+    out = []
+    for tok in urf_supported or []:
+        t = str(tok).strip().upper()
+        if t.startswith("RS"):
+            for part in t[2:].split("-"):
+                if part.isdigit() and int(part) > 0 and int(part) not in out:
+                    out.append(int(part))
+    return sorted(out)
+
+
+def urf_types_as_pwg(urf_supported) -> list:
+    """Maps URF color tokens (W8, SRGB24) onto PWG type names (sgray_8, srgb_8)."""
+    toks = {str(t).strip().upper() for t in (urf_supported or [])}
+    out = []
+    if "W8" in toks:
+        out.append("sgray_8")
+    if "SRGB24" in toks:
+        out.append("srgb_8")
+    return out
 
 
 def decode_pwg_raster(data: bytes) -> Tuple[dict, bytes]:
@@ -228,6 +330,8 @@ def encode_image_for_format(
     fmt = mime_format.lower().strip()
     if fmt == "image/pwg-raster":
         return encode_pwg_raster(img, dpi=dpi, media_name=media_name, media_type=media_type)
+    if fmt == "image/urf":
+        return encode_urf(img, dpi=dpi)
 
     buf = io.BytesIO()
     if fmt == "application/pdf":

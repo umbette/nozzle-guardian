@@ -1,5 +1,7 @@
 package com.umbette.nozzleguardian.android
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -56,13 +58,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.umbette.nozzleguardian.BuildConfig
 import com.umbette.nozzleguardian.R
+import com.umbette.nozzleguardian.engine.CompatibilityReport
 import com.umbette.nozzleguardian.engine.InkSavingsCalculator
 import com.umbette.nozzleguardian.engine.PrinterClassification
 import com.umbette.nozzleguardian.engine.PrinterKind
@@ -568,6 +573,7 @@ fun PrinterDetailScreen(
                     options = listOf(
                         "auto" to stringResource(R.string.detail_format_auto),
                         "image/pwg-raster" to "PWG-Raster",
+                        "image/urf" to "Apple Raster (URF)",
                         "application/pdf" to "PDF",
                         "image/jpeg" to "JPEG",
                         "image/png" to "PNG",
@@ -596,6 +602,23 @@ fun PrinterDetailScreen(
                     onSelect = { inkProfile = it },
                 )
             }
+
+            // Prefilled GitHub report: model, formats and protocol only, never the IP address.
+            val reportContext = LocalContext.current
+            TextButton(
+                onClick = {
+                    val url = CompatibilityReport.issueUrl(st, profile.displayName, BuildConfig.VERSION_NAME)
+                    runCatching { reportContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                },
+                contentPadding = PaddingValues(horizontal = 0.dp),
+            ) {
+                Text(stringResource(R.string.detail_report_compat), color = AccentCyan)
+            }
+            Text(
+                stringResource(R.string.detail_report_compat_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
 
             }
 

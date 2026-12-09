@@ -261,4 +261,6 @@
     <string name="home_summary_title">Entretien jusqu\'ici</string>
     <string name="home_summary_body">%1$d purges • ≈%2$s ml d\'encre utilisés • dernière : %3$s</string>
     <string name="home_summary_never">Aucune purge pour l\'instant. Vous recevrez un rappel quand une imprimante reste inactive trop longtemps.</string>
+    <string name="detail_report_compat">Signaler le fonctionnement avec cette imprimante</string>
+    <string name="detail_report_compat_hint">Ouvre un formulaire GitHub prérempli avec uniquement le modèle et les formats pris en charge (aucune adresse IP).</string>
 </resources>

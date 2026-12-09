@@ -4,6 +4,43 @@ Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a
 🧪 **Expected** = should work through standard IPP Everywhere / PWG-Raster, no hardware report yet ·
 ⚗️ **Experimental** = special code path, untested on hardware.
 
+## What any printer needs
+
+Nozzle Guardian talks to the printer directly, without drivers. A printer works if it meets one of these:
+
+1. **Wi-Fi / Ethernet with AirPrint, Mopria or IPP Everywhere.** Practically every inkjet sold since about
+   2014 by Epson, Canon, HP, Brother and Kodak. The purge sheet is sent, in order of preference, as
+   PWG-Raster, **Apple Raster (URF, the AirPrint format)**, PDF, JPEG or PNG, at the printer's own resolution.
+2. **USB with IPP-over-USB** (`ipp-usb` on Linux, port 60000), desktop app or Home Assistant add-on.
+3. **USB only, with the vendor driver installed** on a Windows/macOS/Linux PC: desktop app through the OS
+   print queue (`local://<queue>`).
+
+Discovery tries the network announcement (mDNS/Bonjour) first and the IPP path the printer announces
+(`rp`). If the router blocks it, the Android app scans the Wi-Fi subnet on port 631. Printers whose firmware
+only speaks IPP/1.1 are retried automatically.
+
+**Laser and LED printers** (toner) are recognised and never purged: they have no ink nozzles to keep wet.
+
+## Head technology by brand
+
+| Brand | Inkjet lines | Head | Safety profile |
+|:---|:---|:---|:---|
+| **Epson** | EcoTank ET / L, Expression XP, WorkForce WF, SureColor SC | Piezo | Full micro-bursts, 6-day default |
+| **Brother** | MFC-J, DCP-J, DCP-T / MFC-T (InkBenefit / Inkvestment), HL-J | Piezo | Full micro-bursts, 6-day default |
+| **Ricoh** | SG GelJet | Piezo | Full micro-bursts |
+| **Canon** | PIXMA (TS, TR, MG, MX, iP, iX), MegaTank G, MAXIFY MB / GX, imagePROGRAF | Thermal | Duty-cycle limits, 4-day default |
+| **HP** | DeskJet, ENVY, OfficeJet, Smart Tank, Ink Tank, PageWide, DesignJet | Thermal | Duty-cycle limits, 4-day default |
+| **Kodak** | ESP, Hero, Verité | Thermal | Duty-cycle limits |
+| Laser / LED | HP LaserJet, Brother HL-L / MFC-L / DCP-L, Canon i-SENSYS / imageCLASS / LBP, Kyocera, Xerox, Lexmark, Ricoh SP / IM, Samsung, OKI, Pantum, Sharp, Konica Minolta | — | Purge disabled |
+
+Supply types reported by the printer (ink cartridge vs toner) take precedence over the model name.
+
+## Tested models
+
+Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a confirmed report ·
+🧪 **Expected** = should work through standard IPP Everywhere / AirPrint, no hardware report yet ·
+⚗️ **Experimental** = special code path, untested on hardware.
+
 | Manufacturer | Family | Model | Connection | Protocol | Status | Notes |
 |:---|:---|:---|:---|:---|:---|:---|
 | **Epson** | EcoTank | **ET-2810** | Wi-Fi | IPPS (631, TLS) | ✅ Verified | Maintainer's printer, daemon running daily since Nov 2026. Reports total pages only; ink levels unknown (`-2`) |
@@ -13,10 +50,14 @@ Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a
 | **Canon** | MegaTank | G3000 / G6000 series | Wi-Fi | IPP / AirPrint | 🧪 Expected | Thermal-head safety limits applied |
 | **Canon** | MegaTank | PIXMA G2770 / G2010 / G1010 | USB only | OS print spooler (`local://<queue>`) | ⚗️ Experimental | Through the desktop app + Canon driver |
 | **HP** | Smart Tank | 5000 / 7000 series | Wi-Fi | IPP / PWG-Raster | 🧪 Expected | Thermal-head safety limits applied |
-| **Brother** | Inkvestment / InkBenefit | various | Wi-Fi | IPP | 🧪 Expected | |
+| **Brother** | Inkvestment / InkBenefit | MFC-J / DCP-T | Wi-Fi | IPP / AirPrint | 🧪 Expected | Piezo profile |
+| **Canon** | PIXMA | TS / TR / MG | Wi-Fi | IPP / AirPrint (URF) | 🧪 Expected | Thermal-head safety limits applied |
+| **HP** | DeskJet / ENVY / OfficeJet | various | Wi-Fi | IPP / AirPrint | 🧪 Expected | Ink levels from the HP web page when IPP has none |
 
 ## Submitting a New Model
 
-Tested another printer? Open an issue with the
+Tested another printer? In the Android app open the printer, **Settings → Advanced → Report how it works
+with this printer**: it opens a GitHub form prefilled with the model and supported formats (no IP address).
+Or open an issue with the
 [Hardware Compatibility Report](https://github.com/umbette/nozzle-guardian/issues/new?template=hardware_report.yml)
 template. Confirmed reports move a model to ✅.

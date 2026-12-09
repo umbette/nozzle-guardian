@@ -261,4 +261,6 @@
     <string name="home_summary_title">Wartung bisher</string>
     <string name="home_summary_body">%1$d Spülungen • ≈%2$s ml Tinte verbraucht • zuletzt: %3$s</string>
     <string name="home_summary_never">Noch keine Spülung. Du wirst erinnert, wenn ein Drucker zu lange ungenutzt ist.</string>
+    <string name="detail_report_compat">Melden, wie es mit diesem Drucker funktioniert</string>
+    <string name="detail_report_compat_hint">Öffnet ein vorausgefülltes GitHub-Formular nur mit Modell und unterstützten Formaten (keine IP-Adresse).</string>
 </resources>

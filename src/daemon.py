@@ -255,7 +255,7 @@ class NozzleGuardianDaemon:
                 gen.compile_payload,
                 mode,
                 doc_format=doc_format,
-                force_rgb=(force_rgb if doc_format == "image/pwg-raster" else False),
+                force_rgb=(force_rgb if doc_format in ("image/pwg-raster", "image/urf") else False),
                 media_type=pwg_media_type,
             )
             last_res = await self.printer_client.execute_purge_payload(
@@ -314,7 +314,7 @@ class NozzleGuardianDaemon:
                 bursts,
                 st.head_technology,
                 doc_format,
-                force_rgb=(force_rgb if doc_format == "image/pwg-raster" else False),
+                force_rgb=(force_rgb if doc_format in ("image/pwg-raster", "image/urf") else False),
                 media_type=pwg_media_type,
             )
             res = await self.printer_client.execute_purge_payload(

@@ -331,7 +331,7 @@ async def trigger_surgical_purge(req: SurgicalPurgeRequest, request: Request, x_
                 bursts=effective_bursts,
                 head_technology=head_tech,
                 doc_format=doc_format,
-                force_rgb=(force_rgb if doc_format == "image/pwg-raster" else False),
+                force_rgb=(force_rgb if doc_format in ("image/pwg-raster", "image/urf") else False),
                 media_type=pwg_media_type,
             )
         except Exception as e:
@@ -442,7 +442,7 @@ async def trigger_purge(mode: str, request: Request, x_api_key: Optional[str] = 
             gen.compile_payload,
             mode,
             doc_format=doc_format,
-            force_rgb=(force_rgb if doc_format == "image/pwg-raster" else False),
+            force_rgb=(force_rgb if doc_format in ("image/pwg-raster", "image/urf") else False),
             media_type=pwg_media_type,
         )
         job_res = await printer_client.execute_purge_payload(
