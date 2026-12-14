@@ -147,6 +147,11 @@
   (nessuna parte limitata) è vera. Quando si attiva `nozzle_guardian_pro_lifetime` (dopo il gestor):
   impostare `false`, nuova versione, e aggiornare la dichiarazione con le istruzioni per i revisori.
 
+### v1.6.9 (2026-12-14) — Play Billing Library 8
+- Play Console rifiuta i nuovi bundle con Billing 7.x: aggiornata a `billing-ktx` 8.0.0 (le 8.1+ richiedono Kotlin 2.2)
+  (`queryProductDetailsAsync` ora restituisce `QueryProductDetailsResult`). Prima release caricata nel
+  closed test (Alpha).
+
 ### Aperto
 - v1.7 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
   sostituzione (solo modelli verificati, backup e rilettura). Sulla ET-2810 la EEPROM via rete e' bloccata:

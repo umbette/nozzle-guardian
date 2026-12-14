@@ -46,7 +46,7 @@ data class BillingUiState(
 )
 
 /**
- * Google Play Billing (v7.1) integration for Nozzle Guardian Lifetime Pro.
+ * Google Play Billing (v8) integration for Nozzle Guardian Lifetime Pro.
  * Prefers one-time lifetime licenses while still honoring legacy subscriptions if active.
  */
 class BillingManager(
@@ -150,9 +150,9 @@ class BillingManager(
         }
         client.queryProductDetailsAsync(
             QueryProductDetailsParams.newBuilder().setProductList(inappProducts).build()
-        ) { res, detailsList ->
+        ) { res, result ->
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
-                val offers = detailsList.map { d ->
+                val offers = result.productDetailsList.map { d ->
                     val price = d.oneTimePurchaseOfferDetails?.formattedPrice ?: ""
                     BillingProductOffer(
                         productId = d.productId,
