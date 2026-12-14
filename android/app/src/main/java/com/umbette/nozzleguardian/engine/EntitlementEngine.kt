@@ -18,9 +18,11 @@ data class EntitlementState(
     val productId: String? = null,
     val isPlayStoreInstall: Boolean = false,
     val previewProEnabled: Boolean = false,
+    /** Pro unlocked for everyone while the in-app purchase is not on sale (closed testing). */
+    val freeDuringTesting: Boolean = false,
 ) {
     val isProActive: Boolean
-        get() = tier == PlanTier.PRO || (!isPlayStoreInstall && previewProEnabled)
+        get() = tier == PlanTier.PRO || freeDuringTesting || (!isPlayStoreInstall && previewProEnabled)
 
     fun hasAccess(feature: ProFeature, currentPrinterCount: Int = 1, currentLocationCount: Int = 1): Boolean {
         if (isProActive) return true

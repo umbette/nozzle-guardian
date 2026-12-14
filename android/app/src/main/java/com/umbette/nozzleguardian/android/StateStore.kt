@@ -99,6 +99,7 @@ class StateStore(private val context: Context) {
             productId = productId,
             isPlayStoreInstall = isPlay,
             previewProEnabled = previewPro,
+            freeDuringTesting = com.umbette.nozzleguardian.BuildConfig.PRO_FREE_DURING_TESTING,
         )
     }
 

@@ -141,6 +141,12 @@
   EUPL-1.2). La ET-2810 rifiuta la lettura EEPROM via rete (`:NA;`): mostra solo lo stato. Il daemon
   avvisa quando lo stato peggiora e sospende gli spurghi automatici a tamponi pieni.
 
+### v1.6.8 (2026-12-14) — Pro gratuito durante il test chiuso
+- `PRO_FREE_DURING_TESTING=true` (BuildConfig): tutte le funzioni Pro sbloccate per tutti finché l'acquisto
+  non è in vendita, così tester e revisori Google vedono l'intera app e la dichiarazione "Dettagli di accesso"
+  (nessuna parte limitata) è vera. Quando si attiva `nozzle_guardian_pro_lifetime` (dopo il gestor):
+  impostare `false`, nuova versione, e aggiornare la dichiarazione con le istruzioni per i revisori.
+
 ### Aperto
 - v1.7 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
   sostituzione (solo modelli verificati, backup e rilettura). Sulla ET-2810 la EEPROM via rete e' bloccata:

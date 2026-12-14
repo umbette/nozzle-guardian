@@ -12,8 +12,8 @@ android {
         applicationId = "com.bestagonlab.nozzleguardian"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.6.7"
+        versionCode = 19
+        versionName = "1.6.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -33,6 +33,11 @@ android {
     }
 
     buildTypes {
+        all {
+            // Pro is free for everyone until the one-time purchase goes on sale (closed testing,
+            // so testers and Play reviewers reach every feature). Set to false when billing launches.
+            buildConfigField("boolean", "PRO_FREE_DURING_TESTING", "true")
+        }
         debug {
             // Sideload/self-hosted build: exposes opt-in telemetry and self-hosted sync.
             buildConfigField("boolean", "SELF_HOSTED_SYNC", "true")
