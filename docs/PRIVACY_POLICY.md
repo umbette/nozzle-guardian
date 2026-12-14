@@ -4,10 +4,10 @@ permalink: /privacy/
 ---
 # Privacy Policy — Nozzle Guardian
 
-**Last updated:** 2026-12-08  
-**Controller / Developer:** Umberto (`umbette`)  
+**Last updated:** 2026-12-14  
+**Controller / Developer:** Bestagon Lab (maintainer: `umbette`), publisher of the Google Play app `com.bestagonlab.nozzleguardian`  
 **Repository:** https://github.com/umbette/nozzle-guardian  
-**Contact:** [GitHub Issues](https://github.com/umbette/nozzle-guardian/issues) (or a private report via [GitHub Security Advisories](https://github.com/umbette/nozzle-guardian/security/advisories/new))  
+**Contact:** [GitHub Issues](https://github.com/umbette/nozzle-guardian/issues) (or a private report via [GitHub Security Advisories](https://github.com/umbette/nozzle-guardian/security/advisories/new)), email: bestagonlab@gmail.com  
 
 ---
 
@@ -17,6 +17,7 @@ Nozzle Guardian is designed around **local-first printer maintenance**. Core fun
 
 ### 1. Data We Do NOT Collect
 - We **never** read, upload, or collect the documents you print, PDF/image filenames, camera photos from your gallery, paper contents, or printer serial numbers.
+- **Printer status stays on your device.** Page counters, ink levels and the waste ink pad status are read from your printer over the local network and are not sent anywhere. The optional "Report how it works with this printer" button opens a pre-filled message that you choose whether to send; it contains the model, supported formats and these readings, never the printer's IP address or serial number.
 - We **never** collect your home Wi-Fi SSID/password, router MAC address, or precise GPS location (Location labels such as "Home" or "Office" and optional Wi-Fi SSID filters are stored **only inside local app preferences on your device**, used locally by Android `WorkManager` to avoid running local network checks on office/public Wi-Fi).
 
 ### 2. Permissions Used
@@ -52,6 +53,7 @@ You can disable telemetry or regenerate/reset your `installId` at any time insid
 
 ### 1. Dati che NON raccogliamo mai
 - Non leggiamo né inviamo **mai** ciò che stampi, nomi di file, fotografie dei test ugelli, seriali della stampante o coordinate GPS.
+- **Lo stato della stampante resta sul dispositivo.** Contatori, livelli d'inchiostro e stato dei tamponi vengono letti dalla stampante in rete locale e non vengono inviati altrove. Il pulsante facoltativo "Segnala come funziona con questa stampante" apre un messaggio precompilato che decidi tu se inviare: contiene modello, formati e queste letture, mai l'indirizzo IP o il numero di serie.
 - I nomi dei Luoghi (es. *Casa*, *Ufficio*) e l'eventuale filtro SSID Wi-Fi restano **salvati esclusivamente in locale sul dispositivo** per evitare controlli su reti esterne.
 
 ### 2. Permessi richiesti

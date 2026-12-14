@@ -20,7 +20,8 @@ Google Play release: in closed testing. Free, with an optional one-time Pro unlo
 ## How it works
 
 1. The app finds your printer on your home Wi-Fi. No PC, no driver, no cloud account.
-2. It reads the printer's page counters to know which colours have been idle and for how long.
+2. It reads the printer's page counters to know which colours have been idle and for how long. On Epson
+   printers it also shows how full the waste ink pads are, so a "service required" stop never comes as a surprise.
 3. After the number of idle days you choose, it prints a 3 mm stripe in the top margin of a scrap sheet,
    only on the idle colours. Estimated ink: at most 0.008 ml per purge ([method](https://github.com/umbette/nozzle-guardian/blob/main/docs/INK_ESTIMATE.md)).
 4. Under the stripe, a nozzle-check ladder shows at a glance whether every nozzle fires. Photograph it and the
@@ -37,6 +38,8 @@ is logged so you can judge the result on your own printer.
 | | Free | Pro (one-time) |
 |:---|:---:|:---:|
 | Automatic printer discovery, page counters | ✓ | ✓ |
+| Black/colour counters and ink levels (where the printer reports them) | ✓ | ✓ |
+| Waste ink pad status (Epson): know before the printer stops | ✓ | ✓ |
 | Idle reminders with a one-tap "Purge now" | ✓ | ✓ |
 | Manual purge: black, colours, all, 6-tank photo models | ✓ | ✓ |
 | Manual single-nozzle cleaning | ✓ | ✓ |
@@ -57,7 +60,7 @@ Each report moves a model from "expected" to "verified".
 ## Privacy
 
 No account, no ads, no data collected. The app only talks to your printer on your local network.
-The code is open source (AGPL-3.0).
+The code is open source (AGPL-3.0). Made by Bestagon Lab.
 
 - [Privacy Policy](./privacy/)
 - [Terms of Service](./terms/)

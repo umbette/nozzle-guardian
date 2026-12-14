@@ -28,7 +28,8 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   >
   > **Free forever:**
   > • Finds your printer on Wi-Fi automatically, or add it by IP address
-  > • Page counters, and ink levels when the printer reports them (EcoTank models don't)
+  > • Black and colour page counters, and ink levels when the printer reports them (EcoTank models don't)
+  > • Epson waste ink pad status: know before the printer stops with "service required"
   > • Idle-day reminders with a one-tap "Purge now" button
   > • Manual purge: black, colours or all, including 6-tank photo models
   > • Manual single-nozzle cleaning for missing nozzles
@@ -57,7 +58,8 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   >
   > **Gratis per sempre:**
   > • Trova la stampante sul Wi-Fi in automatico, oppure aggiungila con l'indirizzo IP
-  > • Contatori di pagine, e livelli d'inchiostro quando la stampante li fornisce (le EcoTank non li forniscono)
+  > • Contatori di pagine bianco/nero e colore, e livelli d'inchiostro quando la stampante li fornisce (le EcoTank non li forniscono)
+  > • Stato dei tamponi d'inchiostro Epson: lo sai prima che la stampante si blocchi per manutenzione
   > • Promemoria di inattività con il pulsante "Spurga ora"
   > • Spurgo manuale: nero, colori o tutti, anche per i modelli fotografici a 6 serbatoi
   > • Pulizia manuale del singolo ugello mancante
@@ -86,7 +88,8 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   >
   > **Dauerhaft kostenlos:**
   > • Findet den Drucker automatisch im WLAN, oder per IP-Adresse hinzufügen
-  > • Seitenzähler, und Tintenstände, wenn der Drucker sie meldet (EcoTank-Modelle tun das nicht)
+  > • Seitenzähler für Schwarzweiß und Farbe, und Tintenstände, wenn der Drucker sie meldet (EcoTank-Modelle tun das nicht)
+  > • Status der Epson-Resttintenpads: Sie wissen es, bevor der Drucker wegen Wartung stoppt
   > • Erinnerungen bei Inaktivität mit der Schaltfläche „Jetzt spülen“
   > • Manuelle Spülung: Schwarz, Farben oder alle, auch für Foto-Modelle mit 6 Tanks
   > • Manuelle Reinigung einzelner fehlender Düsen
@@ -115,7 +118,8 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   >
   > **Gratuit pour toujours :**
   > • Trouve l'imprimante automatiquement sur le Wi-Fi, ou ajoutez-la par son adresse IP
-  > • Compteurs de pages, et niveaux d'encre quand l'imprimante les fournit (les EcoTank ne le font pas)
+  > • Compteurs de pages noir et couleur, et niveaux d'encre quand l'imprimante les fournit (les EcoTank ne le font pas)
+  > • État des tampons d'encre usagée Epson : vous le savez avant que l'imprimante ne s'arrête pour entretien
   > • Rappels d'inactivité avec le bouton « Purger maintenant »
   > • Purge manuelle : noir, couleurs ou tout, y compris les modèles photo à 6 réservoirs
   > • Nettoyage manuel d'une buse manquante
@@ -144,7 +148,8 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   >
   > **Gratis para siempre:**
   > • Encuentra la impresora en el Wi-Fi automáticamente, o añádela por su dirección IP
-  > • Contadores de páginas, y niveles de tinta cuando la impresora los informa (las EcoTank no lo hacen)
+  > • Contadores de páginas en blanco y negro y en color, y niveles de tinta cuando la impresora los informa (las EcoTank no lo hacen)
+  > • Estado de las almohadillas de tinta residual Epson: lo sabes antes de que la impresora se bloquee por mantenimiento
   > • Avisos de inactividad con el botón «Purgar ahora»
   > • Purga manual: negro, colores o todo, también en modelos fotográficos de 6 tanques
   > • Limpieza manual de un inyector concreto
@@ -180,6 +185,7 @@ Create **one managed one-time product** matching `EntitlementPolicy.SKU_PRO_LIFE
 2. **Data Safety Declarations**:
    - *Does your app collect or share user data?* -> **No.** The Play (release) build is compiled with `SELF_HOSTED_SYNC=false`: telemetry and account sync are absent; only LAN printer traffic. Purchases are handled by Google Play Billing.
    - Purchase data is processed by Google Play itself and does not need to be declared by the app.
+   - Printer data (page counters, ink levels, waste ink pad status) is read over the local network and stays on the device. The "Report how it works with this printer" button only opens a pre-filled message that the user chooses to send; it carries no IP address and no serial number.
 3. **Permissions Justification (if prompted)**:
    - `POST_NOTIFICATIONS`: Local preventive purge & empty-tray alerts.
    - Camera / Photo picker (`FileProvider`): On-device optical analysis of user-captured nozzle test printouts.

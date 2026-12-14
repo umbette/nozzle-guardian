@@ -68,6 +68,7 @@ sensor:
       - monochrome_pages
       - color_pages
       - total_pages
+      - waste_ink
       - media_default
       - state
     value_template: "{{ value_json.state if value_json.online else 'offline' }}"

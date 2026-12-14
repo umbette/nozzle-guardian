@@ -91,6 +91,7 @@ sensor:
       - monochrome_pages
       - color_pages
       - total_pages
+      - waste_ink
       - state
     value_template: "{{ value_json.get('state', 'offline') if value_json is mapping and value_json.get('online') else 'offline' }}"
 
@@ -110,6 +111,14 @@ template:
         unique_id: epson_guardian_total_pages
         state: "{{ state_attr('sensor.epson_guardian_status', 'total_pages') | default(0, true) | int(0) }}"
         icon: mdi:file-document-multiple-outline
+
+      # Waste ink pads: ok / attention / near_full / full (percent only where the firmware exposes it)
+      - name: "Epson Tamponi Inchiostro"
+        unique_id: epson_guardian_waste_ink
+        state: "{{ (state_attr('sensor.epson_guardian_status', 'waste_ink') or {}).get('state', 'unknown') }}"
+        attributes:
+          percent: "{{ (state_attr('sensor.epson_guardian_status', 'waste_ink') or {}).get('percent') }}"
+        icon: mdi:water-alert-outline
 
       - name: "Giorni da Ultima Stampa B/N"
         unique_id: epson_days_since_bw
@@ -359,7 +368,7 @@ automation:
                   value: "{{ states('sensor.epson_pagine_colori') | int(0) }}"
 
       - choose:
-          # Total Counter Increased (fallback for printers exposing only total_pages, e.g. Epson ET-2810)
+          # Total Counter Increased (fallback for printers exposing only total_pages, e.g. some Canon models)
           - conditions:
               - condition: template
                 value_template: "{{ (states('sensor.epson_pagine_totali') | int(0)) > (states('input_number.epson_last_counter_total') | int(0)) }}"

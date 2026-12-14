@@ -26,6 +26,16 @@ body:
         - "Printer not found / not reachable"
     validations:
       required: true
+  - type: dropdown
+    id: readings
+    attributes:
+      label: Counters, ink levels and waste ink pads
+      description: "Compare what the app shows with the printer's own panel or nozzle-check/status sheet."
+      options:
+        - "All match the printer"
+        - "Some values are wrong or swapped (specify below)"
+        - "Not shown by the app"
+        - "Not checked"
   - type: input
     id: formats
     attributes:
@@ -36,7 +46,7 @@ body:
     id: version
     attributes:
       label: App version
-      placeholder: "e.g. Android 1.6.6, desktop 1.6.6, Home Assistant add-on 1.6.6"
+      placeholder: "e.g. Android 1.6.7, desktop 1.6.7, Home Assistant add-on 1.6.7"
   - type: textarea
     id: details
     attributes:

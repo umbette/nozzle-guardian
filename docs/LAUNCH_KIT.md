@@ -1,4 +1,4 @@
-# Launch kit — ready-to-paste posts (v1.6.6, December 2026)
+# Launch kit — ready-to-paste posts (v1.6.7, December 2026)
 
 Every post is written to be published from your own account. Rules that apply everywhere:
 
@@ -22,7 +22,7 @@ Aim for 20: some people drop out. Testers join a Google Group, then opt in from 
 ### 1. r/printers — comment on your existing thread
 
 ```markdown
-Update from the developer: Nozzle Guardian is now an Android app (v1.6.6) and I'm looking for **testers for the
+Update from the developer: Nozzle Guardian is now an Android app (v1.6.7) and I'm looking for **testers for the
 Google Play closed test**.
 
 What it does: when your printer sits idle for N days, it prints a 3 mm stripe on the idle colours only
@@ -33,6 +33,8 @@ New since the last update:
 - AirPrint format support, so most Wi-Fi Canon, HP and Brother inkjets should work, not just Epson
 - Laser printers recognised and never purged; safety limits for Canon/HP thermal heads
 - One-tap "report how it works with my printer" from the app (model and formats only, no IP)
+- Black and colour page counters on Epson EcoTanks, and the waste ink pad status (OK / nearly full / full),
+  so the "service required" stop doesn't come as a surprise
 
 Verified so far on ET-2810, ET-2814 and ET-4810 (the last one confirmed by a user on GitHub).
 I especially need **Canon, HP and Brother** owners.
@@ -59,7 +61,8 @@ inkjet's page counters over IPP/SNMP and, after N idle days, prints a tiny purge
 
 Why HA users may like it:
 - Actionable notifications: [Purge colours] [Purge black] [Snooze 24h]
-- A REST status sensor with printer state and page counters (example package included)
+- A REST status sensor with printer state, page counters and Epson waste ink pad status (example package included)
+- An alert when the waste ink pads are nearly full; automatic purges pause when they are full
 - Driverless: no CUPS, no vendor driver; works over Wi-Fi or ipp-usb
 - Everything local, no cloud, AGPL
 
