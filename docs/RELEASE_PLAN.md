@@ -150,7 +150,8 @@
 ### v1.6.9 (2026-12-14) — Play Billing Library 8
 - Play Console rifiuta i nuovi bundle con Billing 7.x: aggiornata a `billing-ktx` 8.0.0 (le 8.1+ richiedono Kotlin 2.2)
   (`queryProductDetailsAsync` ora restituisce `QueryProductDetailsResult`). Prima release caricata nel
-  closed test (Alpha).
+  closed test (Alpha), 178 Paesi, tester via `nozzle-guardian-testers@googlegroups.com`; inviata in
+  revisione il 2026-12-14 insieme a scheda (5 lingue) e contenuti app.
 
 ### Aperto
 - v1.7 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la

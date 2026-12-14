@@ -6,8 +6,9 @@ Every post is written to be published from your own account. Rules that apply ev
 - Read each community's self-promotion rules before posting; post at most one community a day.
 - Reply to every comment in the first 24 hours: that is what keeps a post visible.
 - Never claim the app prevents clogs: "reduces the risk", "keeps the heads exercised".
-- Replace `<TESTER_GROUP_LINK>` with the Google Group link and `<PLAY_TEST_LINK>` with the Play
-  closed-test opt-in link before posting.
+- Tester links: group https://groups.google.com/g/nozzle-guardian-testers, Play opt-in
+  https://play.google.com/apps/testing/com.bestagonlab.nozzleguardian (works once Google approves the
+  closed-test release).
 
 Images to attach: `docs/assets/nozzle-pattern-render.png` (the printed sheet),
 `docs/play-store/01-printer-status.png` and `02-pro-and-savings.png` (app screens).
@@ -39,7 +40,7 @@ New since the last update:
 Verified so far on ET-2810, ET-2814 and ET-4810 (the last one confirmed by a user on GitHub).
 I especially need **Canon, HP and Brother** owners.
 
-How to join (2 minutes): join <TESTER_GROUP_LINK>, then opt in at <PLAY_TEST_LINK> and keep the app
+How to join (2 minutes): join https://groups.google.com/g/nozzle-guardian-testers, then opt in at https://play.google.com/apps/testing/com.bestagonlab.nozzleguardian and keep the app
 installed for 14 days.
 
 Code and desktop/Home Assistant versions: https://github.com/umbette/nozzle-guardian
@@ -69,7 +70,7 @@ Why HA users may like it:
 Add-on repository: https://github.com/umbette/nozzle-guardian (one-click badge in the README)
 
 I'm also running the Google Play closed test for the Android app and need testers with Canon, HP or Brother
-inkjets: <TESTER_GROUP_LINK> then <PLAY_TEST_LINK>.
+inkjets: https://groups.google.com/g/nozzle-guardian-testers then https://play.google.com/apps/testing/com.bestagonlab.nozzleguardian.
 ```
 
 ### 4. Friends, family, colleagues (Italian, WhatsApp / email)
@@ -79,8 +80,8 @@ Ciao! Ho sviluppato un'app Android gratuita, Nozzle Guardian: quando la stampant
 ferma per giorni, stampa una piccolissima striscia per non far seccare la testina.
 
 Per pubblicarla su Google Play mi servono almeno 12 tester per 14 giorni. Ti chiedo 2 minuti:
-1. entra nel gruppo <TESTER_GROUP_LINK> (con l'account Google del telefono)
-2. apri <PLAY_TEST_LINK> e installa l'app
+1. entra nel gruppo https://groups.google.com/g/nozzle-guardian-testers (con l'account Google del telefono)
+2. apri https://play.google.com/apps/testing/com.bestagonlab.nozzleguardian e installa l'app
 3. lasciala installata per 14 giorni
 
 Se hai una stampante inkjet Wi-Fi (Epson, Canon, HP, Brother) provala pure: dall'app c'è un pulsante per
