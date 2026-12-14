@@ -18,7 +18,7 @@ import httpx
 from .config import settings
 from .ipp import PRINTER_STATE_MAP, query_ipp_attributes, send_ipp_print_job
 from .local_spooler import is_local_queue_target, query_local_printer_status, send_local_print_job
-from .snmp import query_epson_status, query_snmp_printer_telemetry
+from .snmp import query_brother_status, query_epson_status, query_snmp_printer_telemetry
 from .hardware import SIX_TANK_MODELS, classify_hardware, detect_brand
 from .pwg import parse_urf_resolutions, urf_types_as_pwg
 
@@ -450,6 +450,20 @@ class UniversalPrinterClient:
                     color_pages = epson.color_pages
                 if not any(_level_known(m) for m in markers) and any(_level_known(i) for i in epson.inks):
                     markers = epson.inks
+
+        # Brother inkjets often report a fixed 50 % through the standard MIB; the real values sit
+        # in private brInfo blocks (experimental mapping, kept only if it passes sanity checks).
+        needs_brother = mono_pages is None or not any(_level_known(m) for m in markers)
+        if needs_brother and self.port != 60000 and self.snmp_port > 0 and detect_brand(model) == "brother":
+            brother = await query_brother_status(
+                self.host, port=self.snmp_port, timeout_sec=min(1.5, self.timeout),
+                total_pages=total_pages, inkjet=printer_kind != "laser",
+            )
+            if brother is not None:
+                if mono_pages is None and brother.monochrome_pages is not None:
+                    mono_pages, color_pages = brother.monochrome_pages, brother.color_pages
+                if brother.inks and not any(_level_known(m) for m in markers if m.get("level") != 50):
+                    markers = brother.inks
 
         tank_count, detected_profile = _detect_ink_profile(model, markers)
         if self.preferred_ink_profile in ("cmyk", "cmyk6"):

@@ -23,6 +23,16 @@ data class EpsonStatus(
     val colorPages: Int? = null,
     val monochromePages: Int? = null,
     val inks: List<MarkerSupply> = emptyList(),
+    val raw: ByteArray = ByteArray(0),
+)
+
+/** Brother brInfo* blocks: page counters and ink/toner levels (mapping not yet tester-verified). */
+data class BrotherStatus(
+    val colorPages: Int? = null,
+    val monochromePages: Int? = null,
+    val inks: List<MarkerSupply> = emptyList(),
+    val rawCounter: ByteArray = ByteArray(0),
+    val rawMaintenance: ByteArray = ByteArray(0),
 )
 
 /**
@@ -409,11 +419,18 @@ object SnmpCodec {
         var color: Int? = null
         var mono: Int? = null
         val inks = mutableListOf<MarkerSupply>()
+        val diag = ByteArrayOutputStream()
         while (pos + 2 <= end) {
             val type = payload[pos].toInt() and 0xFF
             val len = payload[pos + 1].toInt() and 0xFF
             val item = payload.copyOfRange(pos + 2, minOf(payload.size, pos + 2 + len))
             pos += 2 + len
+            // Only the ink and counter fields go into reports: other fields carry the serial number.
+            if (type == 0x0F || type == 0x36) {
+                diag.write(type)
+                diag.write(len)
+                diag.write(item)
+            }
             if (type == 0x0F && item.isNotEmpty()) {
                 val step = (item[0].toInt() and 0xFF).takeIf { it > 0 } ?: 3
                 var off = 1
@@ -430,7 +447,7 @@ object SnmpCodec {
                 mono = leCounter(item, 12)
             }
         }
-        return EpsonStatus(colorPages = color, monochromePages = mono, inks = inks)
+        return EpsonStatus(colorPages = color, monochromePages = mono, inks = inks, raw = diag.toByteArray())
     }
 
     fun queryEpsonStatus(host: String, port: Int = 161, community: String = "public", timeoutMs: Int = 1500): EpsonStatus? {
@@ -456,4 +473,133 @@ object SnmpCodec {
             null
         }
     }
+
+    // Brother keeps counters and consumable levels in OctetString blocks of records
+    // <id> <flag 01> <len> <big-endian value>; some firmware splits a value with FF FF FF filler
+    // and pads the end with FF FF FF FF. Mapping from public reverse engineering, not yet verified.
+    const val BROTHER_COUNTER_OID = "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.10.0"
+    const val BROTHER_MAINTENANCE_OID = "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.8.0"
+    private const val BROTHER_MONO_ID = 0x01
+    private const val BROTHER_COLOR_ID = 0x02
+    private val BROTHER_INKJET_INK_IDS = linkedMapOf(0x6F to "Black", 0x70 to "Cyan", 0x71 to "Magenta", 0x72 to "Yellow")
+    private val BROTHER_LASER_TONER_IDS = linkedMapOf(0x81 to "Black", 0x82 to "Cyan", 0x83 to "Magenta", 0x84 to "Yellow")
+    private val BROTHER_COLOURS = mapOf("Black" to "#1a1a1a", "Cyan" to "#00b7eb", "Magenta" to "#ff0090", "Yellow" to "#ffd700")
+
+    private fun isFiller(b: ByteArray, at: Int) =
+        at + 3 <= b.size && b[at] == 0xFF.toByte() && b[at + 1] == 0xFF.toByte() && b[at + 2] == 0xFF.toByte()
+
+    fun parseBrotherRecords(block: ByteArray): Map<Int, Long> {
+        val out = linkedMapOf<Int, Long>()
+        var pos = 0
+        val n = block.size
+        while (pos < n) {
+            if (isFiller(block, pos)) {
+                pos += 3
+                while (pos < n && block[pos] == 0xFF.toByte()) pos++
+                continue
+            }
+            if (pos + 3 > n) break
+            val id = block[pos].toInt() and 0xFF
+            val flag = block[pos + 1].toInt() and 0xFF
+            val len = block[pos + 2].toInt() and 0xFF
+            if (flag != 0x01 || len !in listOf(1, 2, 4)) break
+            pos += 3
+            var value = 0L
+            var got = 0
+            while (got < len && pos < n) {
+                if (got > 0 && isFiller(block, pos) && pos + 3 < n) {
+                    pos += 3
+                    continue
+                }
+                value = (value shl 8) or (block[pos].toLong() and 0xFF)
+                got++
+                pos++
+            }
+            if (got < len) break
+            out[id] = value
+        }
+        return out
+    }
+
+    fun decodeBrotherStatus(counter: ByteArray, maintenance: ByteArray, totalPages: Int?, inkjet: Boolean = true): BrotherStatus {
+        val counters = parseBrotherRecords(counter)
+        val mono = counters[BROTHER_MONO_ID]?.toInt()
+        val color = counters[BROTHER_COLOR_ID]?.toInt()
+        // Keep the split only if it adds up to the printer's own total (±2 % for blank/test pages).
+        val countersOk = mono != null && color != null &&
+            (totalPages == null || kotlin.math.abs((mono + color) - totalPages) <= maxOf(5, totalPages / 50))
+        val levels = parseBrotherRecords(maintenance)
+        val ids = if (inkjet) BROTHER_INKJET_INK_IDS else BROTHER_LASER_TONER_IDS
+        val scale = if (inkjet) 100.0 else 1.0
+        val inks = ids.mapNotNull { (id, name) ->
+            val pct = levels[id]?.let { it / scale } ?: return@mapNotNull null
+            if (pct < 0 || pct > 100) return@mapNotNull null
+            MarkerSupply(
+                name = "$name ${if (inkjet) "Ink" else "Toner"}",
+                level = kotlin.math.round(pct).toInt(),
+                type = if (inkjet) "ink" else "toner",
+                colorHex = BROTHER_COLOURS.getValue(name),
+            )
+        }
+        return BrotherStatus(
+            colorPages = if (countersOk) color else null,
+            monochromePages = if (countersOk) mono else null,
+            inks = inks,
+            rawCounter = counter,
+            rawMaintenance = maintenance,
+        )
+    }
+
+    /** Raw OctetString of a GET reply ([] if absent or not an OctetString). */
+    fun extractOctets(packet: ByteArray): ByteArray {
+        val outer = readTlv(packet, 0) ?: return ByteArray(0)
+        if (outer.tag != 0x30) return ByteArray(0)
+        val ver = readTlv(outer.value, 0) ?: return ByteArray(0)
+        val comm = readTlv(outer.value, ver.nextPos) ?: return ByteArray(0)
+        val pdu = readTlv(outer.value, comm.nextPos) ?: return ByteArray(0)
+        if (pdu.tag != 0xA2) return ByteArray(0)
+        val req = readTlv(pdu.value, 0) ?: return ByteArray(0)
+        val err = readTlv(pdu.value, req.nextPos) ?: return ByteArray(0)
+        val errIdx = readTlv(pdu.value, err.nextPos) ?: return ByteArray(0)
+        val vbl = readTlv(pdu.value, errIdx.nextPos) ?: return ByteArray(0)
+        val vb = readTlv(vbl.value, 0) ?: return ByteArray(0)
+        val oid = readTlv(vb.value, 0) ?: return ByteArray(0)
+        val v = readTlv(vb.value, oid.nextPos) ?: return ByteArray(0)
+        return if (v.tag == 0x04) v.value else ByteArray(0)
+    }
+
+    fun queryBrotherStatus(
+        host: String,
+        totalPages: Int?,
+        inkjet: Boolean,
+        port: Int = 161,
+        community: String = "public",
+        timeoutMs: Int = 1500,
+    ): BrotherStatus? {
+        if (host.isBlank()) return null
+        return try {
+            val address = InetAddress.getByName(host)
+            DatagramSocket().use { socket ->
+                socket.soTimeout = timeoutMs
+                fun get(oid: String, reqId: Int): ByteArray = try {
+                    val pkt = buildSnmpV1Request(SNMP_GET_REQUEST, oid, community, reqId)
+                    socket.send(DatagramPacket(pkt, pkt.size, address, port))
+                    val rx = ByteArray(4096)
+                    val rxPkt = DatagramPacket(rx, rx.size)
+                    socket.receive(rxPkt)
+                    extractOctets(rx.copyOf(rxPkt.length))
+                } catch (_: Exception) {
+                    ByteArray(0)
+                }
+                val counter = get(BROTHER_COUNTER_OID, 0x4252)
+                val maint = get(BROTHER_MAINTENANCE_OID, 0x4253)
+                if (counter.isEmpty() && maint.isEmpty()) null else decodeBrotherStatus(counter, maint, totalPages, inkjet)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun hex(bytes: ByteArray, max: Int = 300): String =
+        bytes.take(max).joinToString("") { "%02x".format(it.toInt() and 0xFF) } + if (bytes.size > max) "…" else ""
 }

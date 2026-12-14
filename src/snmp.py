@@ -432,3 +432,142 @@ async def query_epson_status(
     except Exception as e:
         logger.debug(f"Epson status query failed for {host}:{port}: {e}")
         return None
+
+
+# ---------------------------------------------------------------------------
+# Brother private information blocks (BROTHER-MIB brInfo*, read-only)
+# ---------------------------------------------------------------------------
+# Brother keeps page counters and consumable levels in OctetString blocks of
+# records: <id> <flag 01> <len> <big-endian value>. Some firmware splits a value
+# with FF FF FF filler and pads the block end with FF FF FF FF.
+# Mappings come from public reverse engineering (a colour laser and two inkjets)
+# and are NOT yet verified on our testers' printers, hence the sanity checks.
+BROTHER_COUNTER_OID = "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.10.0"      # brInfoCounter
+BROTHER_MAINTENANCE_OID = "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.8.0"   # brInfoMaintenance
+BROTHER_MONO_PAGES_ID = 0x01
+BROTHER_COLOR_PAGES_ID = 0x02
+# Inkjets: remaining ink in 0.01 % units (MFC-J5945DW / MFC-J6520DW reports).
+BROTHER_INKJET_INK_IDS = {0x6F: "Black", 0x70: "Cyan", 0x71: "Magenta", 0x72: "Yellow"}
+# Colour lasers: remaining toner in 1 % units (MFC-L8650CDW report).
+BROTHER_LASER_TONER_IDS = {0x81: "Black", 0x82: "Cyan", 0x83: "Magenta", 0x84: "Yellow"}
+_BROTHER_COLOURS = {"Black": "#1a1a1a", "Cyan": "#00b7eb", "Magenta": "#ff0090", "Yellow": "#ffd700"}
+
+
+@dataclass
+class BrotherStatus:
+    color_pages: Optional[int] = None
+    monochrome_pages: Optional[int] = None
+    inks: List[Dict[str, Any]] = field(default_factory=list)
+    raw_counter: bytes = b""
+    raw_maintenance: bytes = b""
+
+
+def parse_brother_records(block: bytes) -> Dict[int, int]:
+    """Splits a Brother brInfo* OctetString into {record id: value}."""
+    out: Dict[int, int] = {}
+    pos, n = 0, len(block)
+    while pos < n:
+        if block[pos:pos + 3] == b"\xff\xff\xff":   # leading filler or end padding
+            pos += 3
+            while pos < n and block[pos] == 0xFF:
+                pos += 1
+            continue
+        if pos + 3 > n:
+            break
+        rid, flag, length = block[pos], block[pos + 1], block[pos + 2]
+        if flag != 0x01 or length not in (1, 2, 4):
+            break
+        pos += 3
+        value = bytearray()
+        while len(value) < length and pos < n:
+            # Filler can split a value after its 2nd or 3rd byte.
+            if value and block[pos:pos + 3] == b"\xff\xff\xff" and pos + 3 < n:
+                pos += 3
+                continue
+            value.append(block[pos])
+            pos += 1
+        if len(value) < length:
+            break
+        out[rid] = int.from_bytes(value, "big")
+    return out
+
+
+def decode_brother_status(counter_block: bytes, maintenance_block: bytes, total_pages: Optional[int],
+                          inkjet: bool = True) -> BrotherStatus:
+    """Turns Brother blocks into counters/levels, keeping only values that pass sanity checks."""
+    st = BrotherStatus(raw_counter=counter_block, raw_maintenance=maintenance_block)
+    counters = parse_brother_records(counter_block)
+    mono, color = counters.get(BROTHER_MONO_PAGES_ID), counters.get(BROTHER_COLOR_PAGES_ID)
+    if mono is not None and color is not None:
+        # Accept only if the split adds up to the printer's own total (±2 % for blank/test pages).
+        if total_pages is None or abs((mono + color) - total_pages) <= max(5, total_pages * 0.02):
+            st.monochrome_pages, st.color_pages = mono, color
+    levels = parse_brother_records(maintenance_block)
+    ids, scale = (BROTHER_INKJET_INK_IDS, 100) if inkjet else (BROTHER_LASER_TONER_IDS, 1)
+    for rid, name in ids.items():
+        if rid not in levels:
+            continue
+        pct = levels[rid] / scale
+        if 0 <= pct <= 100:
+            st.inks.append({"name": f"{name} {'Ink' if inkjet else 'Toner'}", "level": round(pct),
+                            "type": "ink" if inkjet else "toner", "color": _BROTHER_COLOURS[name]})
+    return st
+
+
+def _snmp_get_octets(sock: socket.socket, host: str, port: int, oid: str, community: str, req_id: int) -> bytes:
+    """GET one OID and return its OctetString value as raw bytes (b"" if absent)."""
+    sock.sendto(build_snmpv1_request(SNMP_GET_REQUEST, oid, community=community, request_id=req_id), (host, port))
+    data, _ = sock.recvfrom(65535)
+    node = _read_tlv(data, 0)
+    if not node or node[0] != 0x30:
+        return b""
+    body = node[1]
+    pos = 0
+    for _ in range(2):                     # version, community
+        t = _read_tlv(body, pos)
+        if not t:
+            return b""
+        pos = t[2]
+    pdu = _read_tlv(body, pos)
+    if not pdu or pdu[0] != 0xA2:
+        return b""
+    pbody, pos = pdu[1], 0
+    for _ in range(3):                     # request-id, error-status, error-index
+        t = _read_tlv(pbody, pos)
+        if not t:
+            return b""
+        pos = t[2]
+    vbl = _read_tlv(pbody, pos)
+    vb = _read_tlv(vbl[1], 0) if vbl else None
+    oid_tlv = _read_tlv(vb[1], 0) if vb else None
+    val = _read_tlv(vb[1], oid_tlv[2]) if oid_tlv else None
+    return val[1] if val and val[0] == 0x04 else b""
+
+
+def _blocking_brother_query(host: str, port: int, community: str, timeout_sec: float,
+                            total_pages: Optional[int], inkjet: bool) -> Optional[BrotherStatus]:
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout_sec)
+        try:
+            counter = _snmp_get_octets(sock, host, port, BROTHER_COUNTER_OID, community, 0x4252)
+            maint = _snmp_get_octets(sock, host, port, BROTHER_MAINTENANCE_OID, community, 0x4253)
+        except OSError:
+            return None
+    if not counter and not maint:
+        return None
+    return decode_brother_status(counter, maint, total_pages, inkjet)
+
+
+async def query_brother_status(host: str, port: int = 161, community: str = "public", timeout_sec: float = 1.5,
+                               total_pages: Optional[int] = None, inkjet: bool = True) -> Optional[BrotherStatus]:
+    """Reads Brother page counters and ink/toner levels; None when the blocks are not exposed."""
+    if not host:
+        return None
+    try:
+        return await asyncio.get_running_loop().run_in_executor(
+            None, _blocking_brother_query, host, port, community, timeout_sec, total_pages, inkjet
+        )
+    except Exception as e:
+        logger.debug(f"Brother status query failed for {host}:{port}: {e}")
+        return None

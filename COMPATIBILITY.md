@@ -35,6 +35,22 @@ only speaks IPP/1.1 are retried automatically.
 
 Supply types reported by the printer (ink cartridge vs toner) take precedence over the model name.
 
+## Page counters and ink levels by brand
+
+Separate black-and-white and colour counters let the app tell which inks have been idle. Where the printer
+only reports a total, the app falls back to it.
+
+| Brand | Black-and-white / colour pages | Ink levels | Source |
+|:---|:---|:---|:---|
+| **Epson** | ✅ verified (ET-2810) | Shown when the model measures them. Basic EcoTanks such as the ET-2810 have no tank sensors, so none are shown | Epson status block over SNMP, read-only |
+| **HP** | ✅ | ✅ | Web interface (`ProductUsageDyn.xml`) and IPP |
+| **Brother** | 🧪 experimental | 🧪 experimental: many inkjets report a fixed 50 % over the standard MIB | Brother `brInfoCounter` / `brInfoMaintenance` over SNMP. A value is shown only if it passes sanity checks |
+| **Canon** | Total only | When reported over IPP/SNMP | Canon publishes no per-colour counter for PIXMA |
+
+🧪 = mapping taken from public reverse engineering, not yet confirmed on a tester's printer. The **Report
+compatibility** button attaches the raw counter and ink blocks (no IP address, no serial number) so it can be
+checked.
+
 ## Tested models
 
 Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a confirmed report ·

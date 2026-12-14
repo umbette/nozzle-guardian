@@ -297,12 +297,32 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             // Epson keeps colour/mono counters (and ink levels, where the model measures them) in a
             // private status block that neither IPP nor its web page exposes.
             val isEpson = IppCodec.detectBrand(model + " " + (ews?.makeAndModel ?: "")) == "epson"
+            var vendorDiag: String? = null
             if (isEpson && (mono == null || markers.none { it.hasReliableInkLevel })) {
                 SnmpCodec.queryEpsonStatus(host.trim())?.let { epson ->
+                    vendorDiag = "epson-st2=" + SnmpCodec.hex(epson.raw)
                     if (mono == null) mono = epson.monochromePages
                     if (color == null) color = epson.colorPages
                     if (markers.none { it.hasReliableInkLevel } && epson.inks.any { it.hasReliableInkLevel }) {
                         markers = epson.inks
+                    }
+                }
+            }
+
+            // Brother inkjets often report a fixed 50 % through the standard MIB; the real values sit in
+            // private brInfo blocks (experimental mapping, kept only when it passes sanity checks).
+            val isBrother = IppCodec.detectBrand(model + " " + (ews?.makeAndModel ?: "")) == "brother"
+            val stuckAtFifty = markers.isNotEmpty() && markers.filter { it.hasReliableInkLevel }.all { it.level == 50 }
+            if (isBrother && (mono == null || markers.none { it.hasReliableInkLevel } || stuckAtFifty)) {
+                SnmpCodec.queryBrotherStatus(host.trim(), total, inkjet = kind != PrinterKind.LASER)?.let { br ->
+                    vendorDiag = "brother-counter=" + SnmpCodec.hex(br.rawCounter) +
+                        " brother-maintenance=" + SnmpCodec.hex(br.rawMaintenance)
+                    if (mono == null && br.monochromePages != null) {
+                        mono = br.monochromePages
+                        color = br.colorPages
+                    }
+                    if (br.inks.isNotEmpty() && (markers.none { it.hasReliableInkLevel } || stuckAtFifty)) {
+                        markers = br.inks
                     }
                 }
             }
@@ -332,6 +352,7 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                 mediaTypesSupported = mediaTypes,
                 tankCount = effectiveTanks,
                 inkProfile = effectiveProfile,
+                vendorDiagnostics = vendorDiag,
             )
         }
 

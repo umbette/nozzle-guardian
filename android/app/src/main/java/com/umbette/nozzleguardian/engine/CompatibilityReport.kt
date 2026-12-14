@@ -26,6 +26,14 @@ object CompatibilityReport {
                 }
                 appendLine("Ink levels reported: ${if (status.reliableInkMarkers.isNotEmpty()) "yes" else "no"}")
                 appendLine("Tanks: ${status.tankCount} (${status.inkProfile})")
+                appendLine(
+                    "Counters (mono / colour / total): ${status.monochromePages ?: "-"} / " +
+                        "${status.colorPages ?: "-"} / ${status.totalPages ?: "-"}",
+                )
+                if (status.reliableInkMarkers.isNotEmpty()) {
+                    appendLine("Ink: " + status.reliableInkMarkers.joinToString(", ") { "${it.name} ${it.level}%" })
+                }
+                status.vendorDiagnostics?.let { appendLine("Vendor status (raw): $it") }
             } else {
                 appendLine("Printer was offline when the report was opened.")
             }

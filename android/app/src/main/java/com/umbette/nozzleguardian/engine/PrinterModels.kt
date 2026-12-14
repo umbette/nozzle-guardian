@@ -92,6 +92,8 @@ data class PrinterStatus(
     val mediaTypesSupported: List<String> = emptyList(),
     val tankCount: Int = 4,
     val inkProfile: String = "cmyk",
+    /** Raw vendor status blocks (hex), only for compatibility reports. */
+    val vendorDiagnostics: String? = null,
 ) {
     val isMediaEmpty: Boolean
         get() = stateReasons.any { it.contains("media-empty", ignoreCase = true) }
