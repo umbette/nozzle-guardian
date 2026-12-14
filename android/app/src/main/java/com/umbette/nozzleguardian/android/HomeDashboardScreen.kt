@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import com.umbette.nozzleguardian.R
 import com.umbette.nozzleguardian.engine.LocationGroup
 import com.umbette.nozzleguardian.engine.PrinterClassification
+import com.umbette.nozzleguardian.engine.ClimateEngine
+import com.umbette.nozzleguardian.engine.IdleTracker
 import com.umbette.nozzleguardian.engine.PrinterKind
 import com.umbette.nozzleguardian.engine.PrinterProfile
 import com.umbette.nozzleguardian.engine.PrinterStatus
@@ -277,6 +279,10 @@ fun HomeDashboardScreen(ui: MainUiState, viewModel: NozzleGuardianViewModel) {
                     locationName = locationName,
                     cachedStatus = cached,
                     cachedKind = cached?.printerKind ?: profile.state.lastPrinterKind,
+                    thresholdDays = ClimateEngine.effectiveThreshold(
+                        profile.state,
+                        ui.entitlement.hasAccess(ProFeature.CLIMATE_ADAPTIVE),
+                    ).days,
                     isBusy = ui.isBusy,
                     onRefresh = { viewModel.refreshStatus(profile.id, runDormancyCheck = false) },
                     onClick = { viewModel.openPrinterDetail(profile.id) },
@@ -398,6 +404,7 @@ private fun PrinterOverviewCard(
     locationName: String?,
     cachedStatus: PrinterStatus?,
     cachedKind: PrinterKind,
+    thresholdDays: Int,
     isBusy: Boolean,
     onRefresh: () -> Unit,
     onClick: () -> Unit,
@@ -442,13 +449,13 @@ private fun PrinterOverviewCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (cachedKind != PrinterKind.LASER && profile.state.printerHost.isNotBlank()) {
-                    IdleStatusLine(profile)
+                    IdleStatusLine(profile, thresholdDays)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val scheduleLabel = when {
                         cachedKind == PrinterKind.LASER -> stringResource(R.string.home_schedule_laser)
-                        profile.state.autoPurgeEnabled -> stringResource(R.string.home_schedule_auto_days, profile.state.inactivityThresholdDays)
-                        else -> stringResource(R.string.home_schedule_manual_days, profile.state.inactivityThresholdDays)
+                        profile.state.autoPurgeEnabled -> stringResource(R.string.home_schedule_auto_days, thresholdDays)
+                        else -> stringResource(R.string.home_schedule_manual_days, thresholdDays)
                     }
                     StatusBadge(
                         label = scheduleLabel,
@@ -766,14 +773,8 @@ private fun AddPrinterSheet(
 
 /** "Idle N days • next purge in M days": answers "is my printer protected?" at a glance. */
 @Composable
-private fun IdleStatusLine(profile: PrinterProfile) {
-    val st = profile.state
-    val last = listOf(
-        st.lastMonoActivityIso, st.lastColorActivityIso, st.lastTotalActivityIso,
-        st.lastMonoPurgeIso, st.lastColorPurgeIso,
-    ).mapNotNull { iso -> iso?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } }.maxOrNull() ?: return
-    val idleDays = java.time.Duration.between(last, java.time.Instant.now()).toDays().toInt().coerceAtLeast(0)
-    val threshold = st.inactivityThresholdDays
+private fun IdleStatusLine(profile: PrinterProfile, threshold: Int) {
+    val idleDays = IdleTracker.idleDays(profile.state) ?: return
     val (text, color) = when {
         idleDays == 0 -> stringResource(R.string.home_idle_today) to StatusGreen
         idleDays >= threshold -> stringResource(R.string.home_idle_due, idleDays) to StatusAmber

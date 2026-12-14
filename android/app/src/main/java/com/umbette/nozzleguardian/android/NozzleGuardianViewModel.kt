@@ -20,6 +20,10 @@ import com.umbette.nozzleguardian.engine.HeadTechnology
 import com.umbette.nozzleguardian.engine.MultiPrinterWorkspace
 import com.umbette.nozzleguardian.engine.NozzleChannel
 import com.umbette.nozzleguardian.engine.NozzleScanReport
+import com.umbette.nozzleguardian.engine.ClimateEngine
+import com.umbette.nozzleguardian.engine.ClimateMode
+import com.umbette.nozzleguardian.engine.ScanHistory
+import com.umbette.nozzleguardian.engine.ScanHistoryEntry
 import com.umbette.nozzleguardian.engine.PlanTier
 import com.umbette.nozzleguardian.engine.PrinterClassification
 import com.umbette.nozzleguardian.engine.PrinterKind
@@ -62,6 +66,8 @@ data class MainUiState(
     val billing: BillingUiState = BillingUiState(),
     val discovered: List<DiscoveredPrinter> = emptyList(),
     val scanReport: NozzleScanReport? = null,
+    /** Camera nozzle checks per printer id, oldest first. */
+    val scanHistory: Map<String, List<ScanHistoryEntry>> = emptyMap(),
     val isDiscovering: Boolean = false,
     val isBusy: Boolean = false,
     val banner: UiBanner? = null,
@@ -159,7 +165,8 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
     fun openPrinterDetail(printerId: String) {
         val ws = WorkspaceEngine.selectActivePrinter(store.loadWorkspace(), printerId)
         store.saveWorkspace(ws)
-        _uiState.update { it.copy(workspace = ws, detailPrinterId = printerId) }
+        val history = store.loadScanHistory(printerId)
+        _uiState.update { it.copy(workspace = ws, detailPrinterId = printerId, scanHistory = it.scanHistory + (printerId to history)) }
         val target = ws.printers.firstOrNull { it.id == printerId }
         if (target?.state?.printerHost?.isNotBlank() == true && !_uiState.value.printerStatuses.containsKey(printerId)) {
             refreshStatus(printerId = printerId, runDormancyCheck = false)
@@ -391,12 +398,14 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
     fun removePrinterProfile(printerId: String) {
         val nextWs = WorkspaceEngine.removePrinter(store.loadWorkspace(), printerId)
         store.saveWorkspace(nextWs)
+        store.clearScanHistory(printerId)
         PurgeCheckWorker.schedulePeriodic(getApplication(), nextWs.printers.any { it.state.printerHost.isNotBlank() })
         _uiState.update {
             it.copy(
                 workspace = nextWs,
                 detailPrinterId = if (it.detailPrinterId == printerId) null else it.detailPrinterId,
                 printerStatuses = it.printerStatuses - printerId,
+                scanHistory = it.scanHistory - printerId,
                 banner = UiBanner(BannerSeverity.INFO, R.string.banner_printer_removed),
             )
         }
@@ -413,6 +422,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
         mediaType: String,
         inkProfile: String,
         locationId: String,
+        climateMode: String = ClimateMode.SEASONAL.code,
     ) {
         val ent = store.loadEntitlement()
         val effectiveAutoPurge = if (autoPurgeEnabled && !ent.hasAccess(ProFeature.AUTO_PURGE)) {
@@ -436,6 +446,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
             mediaType = mediaType,
             inkProfile = inkProfile,
             inactivityThresholdDays = thresholdDays.coerceIn(1, 30),
+            climateMode = ClimateMode.fromCode(climateMode).code,
             autoPurgeEnabled = effectiveAutoPurge,
         )
         val nextProfile = target.copy(locationId = locationId, state = updatedState)
@@ -465,9 +476,10 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
             }
             _uiState.update { it.copy(isBusy = true, banner = UiBanner(BannerSeverity.INFO, R.string.banner_checking_printer)) }
             val st = client.getStatus(cfg.printerHost, cfg.printerPort, cfg.useTls, cfg.mediaSize)
-            val decision = DormancyEngine.evaluate(cfg, st)
-            var savedState = decision.updatedState
             val ent = store.loadEntitlement()
+            val climateAdaptive = ent.hasAccess(ProFeature.CLIMATE_ADAPTIVE)
+            val decision = DormancyEngine.evaluate(cfg, st, climateAdaptive = climateAdaptive)
+            var savedState = decision.updatedState
 
             var nextBanner: UiBanner = when {
                 !st.online -> UiBanner(BannerSeverity.ERROR, R.string.banner_offline, listOf(st.errorMessage ?: cfg.printerHost))
@@ -497,7 +509,11 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
                     val summary = st.lowInkMarkers.joinToString(", ") { "${it.name} (${it.level}%)" }
                     UiBanner(BannerSeverity.WARNING, R.string.banner_low_ink, listOf(st.makeAndModel ?: target.displayName, summary))
                 }
-                else -> UiBanner(BannerSeverity.SUCCESS, R.string.banner_all_active, listOf(cfg.inactivityThresholdDays.toString()))
+                else -> UiBanner(
+                    BannerSeverity.SUCCESS,
+                    R.string.banner_all_active,
+                    listOf(ClimateEngine.effectiveThreshold(cfg, climateAdaptive).days.toString()),
+                )
             }
 
             var ws = store.loadWorkspace()
@@ -613,6 +629,13 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
             val report = client.scanPhotoUri(uri)
             val ws = store.loadWorkspace()
             val target = printerId?.let { id -> ws.printers.firstOrNull { it.id == id } } ?: ws.activePrinter
+            val historyUpdate = target?.let { t ->
+                ScanHistory.entryFrom(report)?.let { entry ->
+                    val next = ScanHistory.append(store.loadScanHistory(t.id), entry)
+                    store.saveScanHistory(t.id, next)
+                    t.id to next
+                }
+            }
             if (target != null) {
                 sendTelemetryIfOptIn(
                     profile = target,
@@ -628,6 +651,7 @@ class NozzleGuardianViewModel(application: Application) : AndroidViewModel(appli
                 it.copy(
                     isBusy = false,
                     scanReport = report,
+                    scanHistory = if (historyUpdate != null) it.scanHistory + historyUpdate else it.scanHistory,
                     banner = UiBanner(BannerSeverity.SUCCESS, fallbackText = report.message),
                 )
             }

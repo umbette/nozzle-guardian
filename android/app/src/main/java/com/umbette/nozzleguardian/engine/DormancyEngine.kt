@@ -2,6 +2,7 @@ package com.umbette.nozzleguardian.engine
 
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Pure state-evaluation engine tracking Monochrome (K) and Color (CMY) dormancy
@@ -21,6 +22,8 @@ object DormancyEngine {
         currentState: GuardianState,
         status: PrinterStatus,
         now: Instant = Instant.now(),
+        climateAdaptive: Boolean = false,
+        zone: ZoneId = ZoneId.systemDefault(),
     ): DormancyDecision {
         if (currentState.printerHost.isBlank()) {
             return DormancyDecision(
@@ -60,7 +63,8 @@ object DormancyEngine {
             )
         }
 
-        val threshold = Duration.ofDays(currentState.inactivityThresholdDays.coerceIn(1, 30).toLong())
+        val effective = ClimateEngine.effectiveThreshold(currentState, climateAdaptive, now, zone)
+        val threshold = Duration.ofDays(effective.days.toLong())
         val monoSupported = status.monochromePages != null
         val colorSupported = status.colorPages != null
         val totalOnlySupported = status.totalPages != null && !monoSupported && !colorSupported
@@ -136,7 +140,7 @@ object DormancyEngine {
                 monoDormant = false,
                 colorDormant = false,
                 totalDormant = false,
-                message = "Tutti i canali risultano attivi entro la soglia di ${currentState.inactivityThresholdDays} giorni.",
+                message = "Tutti i canali risultano attivi entro la soglia di ${effective.days} giorni.",
             )
         }
 

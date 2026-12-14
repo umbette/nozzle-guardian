@@ -720,6 +720,7 @@ fun featureTitleRes(feature: ProFeature): Int = when (feature) {
     ProFeature.CAMERA_SCANNER -> R.string.feature_camera_title
     ProFeature.MULTI_PRINTER_LOCATIONS -> R.string.feature_multi_title
     ProFeature.CLOUD_SYNC -> R.string.feature_sync_title
+    ProFeature.CLIMATE_ADAPTIVE -> R.string.feature_climate_title
 }
 
 @StringRes
@@ -728,4 +729,5 @@ fun featureDescRes(feature: ProFeature): Int = when (feature) {
     ProFeature.CAMERA_SCANNER -> R.string.feature_camera_desc
     ProFeature.MULTI_PRINTER_LOCATIONS -> R.string.feature_multi_desc
     ProFeature.CLOUD_SYNC -> R.string.feature_sync_desc
+    ProFeature.CLIMATE_ADAPTIVE -> R.string.feature_climate_desc
 }

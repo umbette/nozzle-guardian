@@ -91,8 +91,9 @@ See [COMPATIBILITY.md](COMPATIBILITY.md) for tested models.
 2. Double-click `NozzleGuardian` — zero Python or terminal needed! It sits in your system tray, opens the local web cockpit, works for both **Wi-Fi IPP** and **USB-only printers (`Canon G2770` etc.)**, and includes a **1-click "Avvia con il PC"** toggle.
 
 ### Option 2: Native Android App (1-Tap APK — Zero PC Needed for Wi-Fi Printers)
-1. Download **`NozzleGuardian-Android.apk`** from **[GitHub Releases](https://github.com/umbette/nozzle-guardian/releases/latest)**. Google Play (package `com.bestagonlab.nozzleguardian`, published by Bestagon Lab) is in closed testing: [join the testers](https://github.com/umbette/nozzle-guardian/issues/1). *Upgrading from an APK older than v1.6.7? The package name changed: uninstall the old app first, then add your printers again.*
+1. Download **`NozzleGuardian-Android.apk`** from **[GitHub Releases](https://github.com/umbette/nozzle-guardian/releases/latest)**. Google Play (package `com.bestagonlab.nozzleguardian`, published by Bestagon Lab) is in closed testing: [join the testers](https://groups.google.com/g/nozzle-guardian-testers). *Upgrading from an APK older than v1.6.7? The package name changed: uninstall the old app first, then add your printers again.*
 2. Discovers Wi-Fi IPP printers via native `NsdManager`, reads SNMPv1 + Vendor EWS ink/page counters, scans nozzle sheets with your camera, fires surgical passes, and checks automatically in the background via `WorkManager` while connected to home Wi-Fi.
+3. Since v1.7: a home-screen widget (idle days + one-tap purge), a climate-aware threshold (shorter during the heating season and in summer, never longer than the one you set) and a per-printer history of camera nozzle checks.
 
 ### Option 3: Home Assistant Add-on (1-Click Repository Add)
 Click the badge below (or copy `https://github.com/umbette/nozzle-guardian` into **Settings ➔ Add-ons ➔ Repositories**):

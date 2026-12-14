@@ -133,6 +133,8 @@ data class GuardianState(
     val mediaType: String = "auto",
     val inkProfile: String = "auto",
     val inactivityThresholdDays: Int = 5,
+    /** [ClimateMode] code: how the threshold follows the room climate (Pro). */
+    val climateMode: String = "seasonal",
     val autoPurgeEnabled: Boolean = false,
     val lastMonoPages: Int? = null,
     val lastColorPages: Int? = null,

@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.umbette.nozzleguardian.R
+import com.umbette.nozzleguardian.engine.ClimateEngine
 import com.umbette.nozzleguardian.engine.DormancyDecisionType
 import com.umbette.nozzleguardian.engine.DormancyEngine
 import com.umbette.nozzleguardian.engine.PrinterProfile
@@ -67,6 +68,7 @@ class PurgeCheckWorker(
 
         val client = LanPrinterClient(applicationContext, store)
         val canAutoPurge = entitlement.hasAccess(ProFeature.AUTO_PURGE)
+        val climateAdaptive = entitlement.hasAccess(ProFeature.CLIMATE_ADAPTIVE)
         var lastSummary = store.getLastSummary()
 
         for ((idx, printer) in reachablePrinters.withIndex()) {
@@ -77,7 +79,7 @@ class PurgeCheckWorker(
                 useTls = st.useTls,
                 preferredMedia = st.mediaSize,
             )
-            val decision = DormancyEngine.evaluate(st, status, Instant.now())
+            val decision = DormancyEngine.evaluate(st, status, Instant.now(), climateAdaptive = climateAdaptive)
             var nextPrinterState = decision.updatedState
             var updatedProfile = WorkspaceEngine.updatePrinterStatusVisuals(printer, status)
 
@@ -127,7 +129,10 @@ class PurgeCheckWorker(
                     lastSummary = applicationContext.getString(R.string.banner_laser_safe, updatedProfile.displayName)
                 }
                 else -> {
-                    lastSummary = applicationContext.getString(R.string.banner_all_active, st.inactivityThresholdDays.toString())
+                    lastSummary = applicationContext.getString(
+                        R.string.banner_all_active,
+                        ClimateEngine.effectiveThreshold(st, climateAdaptive).days.toString(),
+                    )
                 }
             }
 

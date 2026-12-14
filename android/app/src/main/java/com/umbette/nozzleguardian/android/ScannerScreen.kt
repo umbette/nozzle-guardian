@@ -43,6 +43,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.umbette.nozzleguardian.engine.ScanHistory
+import com.umbette.nozzleguardian.engine.ScanHistoryEntry
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -247,6 +256,10 @@ fun PrinterScannerSection(
             }
         }
 
+        if (hasCameraAccess) {
+            ScanHistoryPanel(ui.scanHistory[profile.id].orEmpty())
+        }
+
         // Collapsible manual precision 2x5 surgical matrix for visual inspection without camera
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -362,5 +375,85 @@ fun PrinterScannerSection(
                 }
             }
         }
+    }
+}
+
+/**
+ * Health of the head over time from the camera checks: a single-series line (no legend),
+ * recessive 0/50/100 guides, the latest point marked, and the numbers repeated as text.
+ */
+@Composable
+private fun ScanHistoryPanel(history: List<ScanHistoryEntry>) {
+    val dateFmt = remember { java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM) }
+    fun dateOf(e: ScanHistoryEntry): String = runCatching {
+        java.time.Instant.parse(e.iso).atZone(java.time.ZoneId.systemDefault()).format(dateFmt)
+    }.getOrDefault("")
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(CardSurfaceAlt)
+            .padding(12.dp),
+    ) {
+        Text(stringResource(R.string.scan_history_title), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        if (history.isEmpty()) {
+            Text(stringResource(R.string.scan_history_empty), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            return@Column
+        }
+        val points = history.takeLast(20)
+        if (points.size >= 2) {
+            val desc = stringResource(R.string.scan_history_chart_desc)
+            val measurer = rememberTextMeasurer()
+            val labelStyle = TextStyle(color = TextMuted, fontSize = 10.sp)
+            // Health rarely drops below 50%: start the scale there so real changes stay visible.
+            val floor = if (points.minOf { it.healthPct } < 50.0) 0.0 else 50.0
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .semantics { contentDescription = desc },
+            ) {
+                val labelW = 34.dp.toPx()
+                val pad = 6.dp.toPx()
+                val left = labelW
+                val w = size.width - left - pad
+                val h = size.height - 2 * pad
+                fun y(pct: Double) = pad + h * (1f - ((pct - floor) / (100.0 - floor)).toFloat().coerceIn(0f, 1f))
+                listOf(floor, (floor + 100.0) / 2, 100.0).forEach { g ->
+                    drawLine(CardBorder, Offset(left, y(g)), Offset(left + w, y(g)), strokeWidth = 1.dp.toPx())
+                    if (g != (floor + 100.0) / 2) {
+                        val layout = measurer.measure("${g.toInt()}%", labelStyle)
+                        drawText(layout, topLeft = Offset(0f, y(g) - layout.size.height / 2f))
+                    }
+                }
+                val step = w / (points.size - 1)
+                val path = Path()
+                points.forEachIndexed { i, e ->
+                    val x = left + i * step
+                    if (i == 0) path.moveTo(x, y(e.healthPct)) else path.lineTo(x, y(e.healthPct))
+                }
+                drawPath(path, AccentCyan, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                val last = points.last()
+                val lx = left + (points.size - 1) * step
+                drawCircle(CardSurfaceAlt, radius = 6.dp.toPx(), center = Offset(lx, y(last.healthPct)))
+                drawCircle(AccentCyan, radius = 4.dp.toPx(), center = Offset(lx, y(last.healthPct)))
+            }
+        }
+        val latest = history.last()
+        Text(
+            stringResource(R.string.scan_history_latest, dateOf(latest), latest.healthPct.toInt(), latest.missingNozzles),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextPrimary,
+        )
+        val trend = ScanHistory.trendPoints(history)
+        val trendText = when {
+            trend == null -> stringResource(R.string.scan_history_count, history.size)
+            trend > 0 -> stringResource(R.string.scan_history_trend_up, trend, history.size)
+            trend < 0 -> stringResource(R.string.scan_history_trend_down, -trend, history.size)
+            else -> stringResource(R.string.scan_history_trend_flat, history.size)
+        }
+        Text(trendText, style = MaterialTheme.typography.bodySmall, color = TextMuted)
     }
 }

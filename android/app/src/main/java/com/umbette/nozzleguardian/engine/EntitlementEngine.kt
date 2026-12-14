@@ -10,6 +10,7 @@ enum class ProFeature(val title: String, val description: String) {
     CAMERA_SCANNER("Scanner ottico fotocamera", "Rilevamento automatico gradini mancanti da foto + target chirurgico"),
     MULTI_PRINTER_LOCATIONS("Multi-stampante & Location", "Gestione illimitata di stampanti raggruppate per Casa/Ufficio e Wi-Fi"),
     CLOUD_SYNC("Account & Sync multi-dispositivo", "Backup e sincronizzazione profili stampanti tra smartphone e homelab"),
+    CLIMATE_ADAPTIVE("Soglia adattiva al clima", "Soglia di inattività accorciata in stagione secca o calda"),
 }
 
 data class EntitlementState(
@@ -28,7 +29,7 @@ data class EntitlementState(
         if (isProActive) return true
         return when (feature) {
             ProFeature.MULTI_PRINTER_LOCATIONS -> currentPrinterCount <= 1 && currentLocationCount <= 1
-            ProFeature.AUTO_PURGE, ProFeature.CAMERA_SCANNER, ProFeature.CLOUD_SYNC -> false
+            ProFeature.AUTO_PURGE, ProFeature.CAMERA_SCANNER, ProFeature.CLOUD_SYNC, ProFeature.CLIMATE_ADAPTIVE -> false
         }
     }
 }

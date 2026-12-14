@@ -7,7 +7,7 @@
    - **Done (2026-12-08):** upload key generated (RSA 4096, alias `upload`) and stored with its passwords in `/opt/epson-guardian/signing/` (0600, included in the restic off-site backup); GitHub Secrets `NG_KEYSTORE_BASE64`, `NG_KEYSTORE_PASSWORD`, `NG_KEY_ALIAS`, `NG_KEY_PASSWORD` set. Also copy both files into Vaultwarden.
    - Upload key SHA-256: `D4:B7:16:F4:C7:26:A0:17:E9:7D:C7:72:8B:69:FD:5F:D6:F5:0D:E2:80:C6:93:0E:EF:22:E5:BD:E0:B8:DB:17`.
    - Opt in to **Play App Signing** when creating the app in Play Console.
-3. **Current Version**: `versionCode = 20`, `versionName = "1.6.9"`, `minSdk = 26`, `targetSdk = 36`.
+3. **Current Version**: `versionCode = 21`, `versionName = "1.7.0"`, `minSdk = 26`, `targetSdk = 36`.
 
 ---
 
@@ -30,14 +30,15 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Finds your printer on Wi-Fi automatically, or add it by IP address
   > • Black and colour page counters, and ink levels when the printer reports them (EcoTank models don't)
   > • Epson waste ink pad status: know before the printer stops with "service required"
-  > • Idle-day reminders with a one-tap "Purge now" button
+  > • Idle-day reminders with a one-tap "Purge now" button, also on a home-screen widget
   > • Manual purge: black, colours or all, including 6-tank photo models
   > • Manual single-nozzle cleaning for missing nozzles
   > • Laser and LED printers are recognised and never purged
   >
   > **Pro — one-time purchase, no subscription:**
   > • Automatic purge when the printer has been idle too long (checked every 12 h while your phone is on home Wi-Fi). One phone protects the whole family's printer.
-  > • Camera nozzle check: photograph the test sheet and the app finds the missing nozzles
+  > • Camera nozzle check: photograph the test sheet and the app finds the missing nozzles, with a history of the head's health
+  > • Climate-aware threshold: shorter in the heating season and in summer, when ink dries faster
   > • Unlimited printers and locations (home, office, studio)
   > • Workspace backup
   >
@@ -60,14 +61,15 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Trova la stampante sul Wi-Fi in automatico, oppure aggiungila con l'indirizzo IP
   > • Contatori di pagine bianco/nero e colore, e livelli d'inchiostro quando la stampante li fornisce (le EcoTank non li forniscono)
   > • Stato dei tamponi d'inchiostro Epson: lo sai prima che la stampante si blocchi per manutenzione
-  > • Promemoria di inattività con il pulsante "Spurga ora"
+  > • Promemoria di inattività con il pulsante "Spurga ora", anche in un widget sulla schermata Home
   > • Spurgo manuale: nero, colori o tutti, anche per i modelli fotografici a 6 serbatoi
   > • Pulizia manuale del singolo ugello mancante
   > • Stampanti laser e LED riconosciute e mai spurgate
   >
   > **Pro — acquisto unico, nessun abbonamento:**
   > • Spurgo automatico quando la stampante resta ferma troppo (controllo ogni 12 h mentre il telefono è sul Wi-Fi di casa). Un solo telefono protegge la stampante di tutta la famiglia.
-  > • Verifica ugelli con la fotocamera: fotografi il foglio di prova e l'app trova gli ugelli mancanti
+  > • Verifica ugelli con la fotocamera: fotografi il foglio di prova e l'app trova gli ugelli mancanti, con lo storico della salute della testina
+  > • Soglia adattiva al clima: più corta nella stagione del riscaldamento e d'estate, quando l'inchiostro secca prima
   > • Stampanti e luoghi illimitati (casa, ufficio, studio)
   > • Backup del workspace
   >
@@ -90,14 +92,15 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Findet den Drucker automatisch im WLAN, oder per IP-Adresse hinzufügen
   > • Seitenzähler für Schwarzweiß und Farbe, und Tintenstände, wenn der Drucker sie meldet (EcoTank-Modelle tun das nicht)
   > • Status der Epson-Resttintenpads: Sie wissen es, bevor der Drucker wegen Wartung stoppt
-  > • Erinnerungen bei Inaktivität mit der Schaltfläche „Jetzt spülen“
+  > • Erinnerungen bei Inaktivität mit der Schaltfläche „Jetzt spülen“, auch als Widget auf dem Startbildschirm
   > • Manuelle Spülung: Schwarz, Farben oder alle, auch für Foto-Modelle mit 6 Tanks
   > • Manuelle Reinigung einzelner fehlender Düsen
   > • Laser- und LED-Drucker werden erkannt und nie gespült
   >
   > **Pro — Einmalkauf, kein Abo:**
   > • Automatische Spülung, wenn der Drucker zu lange unbenutzt ist (Prüfung alle 12 h, solange das Handy im Heim-WLAN ist). Ein Handy schützt den Drucker der ganzen Familie.
-  > • Düsenprüfung per Kamera: Testblatt fotografieren, die App findet die fehlenden Düsen
+  > • Düsenprüfung per Kamera: Testblatt fotografieren, die App findet die fehlenden Düsen, mit Verlauf des Druckkopfzustands
+  > • Klimaangepasste Schwelle: kürzer in der Heizperiode und im Sommer, wenn Tinte schneller eintrocknet
   > • Unbegrenzt Drucker und Orte (Zuhause, Büro, Studio)
   > • Workspace-Backup
   >
@@ -120,14 +123,15 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Trouve l'imprimante automatiquement sur le Wi-Fi, ou ajoutez-la par son adresse IP
   > • Compteurs de pages noir et couleur, et niveaux d'encre quand l'imprimante les fournit (les EcoTank ne le font pas)
   > • État des tampons d'encre usagée Epson : vous le savez avant que l'imprimante ne s'arrête pour entretien
-  > • Rappels d'inactivité avec le bouton « Purger maintenant »
+  > • Rappels d'inactivité avec le bouton « Purger maintenant », aussi dans un widget d'écran d'accueil
   > • Purge manuelle : noir, couleurs ou tout, y compris les modèles photo à 6 réservoirs
   > • Nettoyage manuel d'une buse manquante
   > • Imprimantes laser et LED reconnues et jamais purgées
   >
   > **Pro — achat unique, sans abonnement :**
   > • Purge automatique quand l'imprimante reste trop longtemps inactive (contrôle toutes les 12 h tant que le téléphone est sur le Wi-Fi de la maison). Un seul téléphone protège l'imprimante de toute la famille.
-  > • Contrôle des buses par l'appareil photo : photographiez la feuille de test, l'app trouve les buses manquantes
+  > • Contrôle des buses par l'appareil photo : photographiez la feuille de test, l'app trouve les buses manquantes, avec l'historique de la santé de la tête
+  > • Seuil adapté au climat : plus court pendant la saison de chauffage et en été, quand l'encre sèche plus vite
   > • Imprimantes et lieux illimités (maison, bureau, studio)
   > • Sauvegarde de l'espace de travail
   >
@@ -150,14 +154,15 @@ Rules for this copy: no claim stated as a guaranteed result (clog prevention is 
   > • Encuentra la impresora en el Wi-Fi automáticamente, o añádela por su dirección IP
   > • Contadores de páginas en blanco y negro y en color, y niveles de tinta cuando la impresora los informa (las EcoTank no lo hacen)
   > • Estado de las almohadillas de tinta residual Epson: lo sabes antes de que la impresora se bloquee por mantenimiento
-  > • Avisos de inactividad con el botón «Purgar ahora»
+  > • Avisos de inactividad con el botón «Purgar ahora», también en un widget de la pantalla de inicio
   > • Purga manual: negro, colores o todo, también en modelos fotográficos de 6 tanques
   > • Limpieza manual de un inyector concreto
   > • Impresoras láser y LED reconocidas y nunca purgadas
   >
   > **Pro — pago único, sin suscripción:**
   > • Purga automática cuando la impresora lleva demasiado tiempo parada (comprobación cada 12 h mientras el móvil está en el Wi-Fi de casa). Un solo móvil protege la impresora de toda la familia.
-  > • Comprobación de inyectores con la cámara: fotografía la hoja de prueba y la app encuentra los inyectores que faltan
+  > • Comprobación de inyectores con la cámara: fotografía la hoja de prueba y la app encuentra los inyectores que faltan, con el historial de salud del cabezal
+  > • Umbral adaptado al clima: más corto en la temporada de calefacción y en verano, cuando la tinta se seca antes
   > • Impresoras y ubicaciones ilimitadas (casa, oficina, estudio)
   > • Copia de seguridad del espacio de trabajo
   >

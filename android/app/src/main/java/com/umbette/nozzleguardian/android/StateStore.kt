@@ -13,6 +13,7 @@ import com.umbette.nozzleguardian.engine.PrinterClassification
 import com.umbette.nozzleguardian.engine.PrinterKind
 import com.umbette.nozzleguardian.engine.PrinterProfile
 import com.umbette.nozzleguardian.engine.PrinterSilhouette
+import com.umbette.nozzleguardian.engine.ScanHistoryEntry
 import com.umbette.nozzleguardian.engine.WorkspaceEngine
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,6 +85,42 @@ class StateStore(private val context: Context) {
         if (syncLegacy) {
             normalized.activePrinter?.state?.let { saveLegacySingleState(it) }
         }
+        GuardianWidget.requestUpdate(context)
+    }
+
+    fun loadScanHistory(printerId: String): List<ScanHistoryEntry> {
+        val raw = prefs.getString("scan_history_$printerId", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                ScanHistoryEntry(
+                    iso = o.getString("iso"),
+                    healthPct = o.optDouble("healthPct", 0.0),
+                    missingNozzles = o.optInt("missingNozzles", 0),
+                    sheetMode = o.optString("sheetMode", "unknown"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveScanHistory(printerId: String, history: List<ScanHistoryEntry>) {
+        val arr = JSONArray()
+        history.forEach { e ->
+            arr.put(
+                JSONObject().apply {
+                    put("iso", e.iso)
+                    put("healthPct", e.healthPct)
+                    put("missingNozzles", e.missingNozzles)
+                    put("sheetMode", e.sheetMode)
+                }
+            )
+        }
+        prefs.edit().putString("scan_history_$printerId", arr.toString()).apply()
+    }
+
+    fun clearScanHistory(printerId: String) {
+        prefs.edit().remove("scan_history_$printerId").apply()
     }
 
     fun loadEntitlement(): EntitlementState {
@@ -171,6 +208,7 @@ class StateStore(private val context: Context) {
         mediaType = prefs.getString("media_type", "auto") ?: "auto",
         inkProfile = prefs.getString("ink_profile", "auto") ?: "auto",
         inactivityThresholdDays = prefs.getInt("inactivity_threshold_days", 5),
+        climateMode = prefs.getString("climate_mode", "seasonal") ?: "seasonal",
         autoPurgeEnabled = prefs.getBoolean("auto_purge_enabled", false),
         lastMonoPages = if (prefs.contains("last_mono_pages")) prefs.getInt("last_mono_pages", 0) else null,
         lastColorPages = if (prefs.contains("last_color_pages")) prefs.getInt("last_color_pages", 0) else null,
@@ -199,6 +237,7 @@ class StateStore(private val context: Context) {
             putString("media_type", state.mediaType)
             putString("ink_profile", state.inkProfile)
             putInt("inactivity_threshold_days", state.inactivityThresholdDays.coerceIn(1, 30))
+            putString("climate_mode", state.climateMode)
             putBoolean("auto_purge_enabled", state.autoPurgeEnabled)
             putNullableInt("last_mono_pages", state.lastMonoPages)
             putNullableInt("last_color_pages", state.lastColorPages)
@@ -299,6 +338,7 @@ class StateStore(private val context: Context) {
         put("mediaType", s.mediaType)
         put("inkProfile", s.inkProfile)
         put("inactivityThresholdDays", s.inactivityThresholdDays)
+        put("climateMode", s.climateMode)
         put("autoPurgeEnabled", s.autoPurgeEnabled)
         put("lastMonoPages", s.lastMonoPages ?: JSONObject.NULL)
         put("lastColorPages", s.lastColorPages ?: JSONObject.NULL)
@@ -326,6 +366,7 @@ class StateStore(private val context: Context) {
         mediaType = o.optString("mediaType", "auto"),
         inkProfile = o.optString("inkProfile", "auto"),
         inactivityThresholdDays = o.optInt("inactivityThresholdDays", 5),
+        climateMode = o.optString("climateMode", "seasonal"),
         autoPurgeEnabled = o.optBoolean("autoPurgeEnabled", false),
         lastMonoPages = if (o.isNull("lastMonoPages")) null else o.optInt("lastMonoPages"),
         lastColorPages = if (o.isNull("lastColorPages")) null else o.optInt("lastColorPages"),

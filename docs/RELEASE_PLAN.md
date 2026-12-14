@@ -153,8 +153,20 @@
   closed test (Alpha), 178 Paesi, tester via `nozzle-guardian-testers@googlegroups.com`; inviata in
   revisione il 2026-12-14 insieme a scheda (5 lingue) e contenuti app.
 
+### v1.7.0 (2026-12-14) — Widget, soglia adattiva al clima, storico ugelli
+- Widget Home (3×2): giorni di inattività della stampante attiva, prossimo spurgo, pulsante "Spurga ora"
+  (stesso worker della notifica). Legge solo lo stato salvato, nessuna rete; aggiornamento orario e a ogni
+  salvataggio del workspace.
+- Soglia adattiva al clima (Pro, `ClimateEngine`): automatica per stagione (riscaldamento nov–mar ×0,7,
+  estate giu–ago ×0,8, emisfero dal fuso orario), "stanza sempre secca" ×0,6 o fissa. Non allunga mai la soglia
+  scelta. Nessun permesso di posizione, nessun dato in uscita: la scheda Sicurezza dei dati non cambia.
+- Storico controllo ugelli (Pro): ogni scansione riuscita salvata per stampante (max 60), grafico della salute
+  (scala 50–100%), ultimo esito e tendenza.
+- Da caricare nel closed test dopo l'approvazione della 1.6.9, insieme alla scheda aggiornata.
+
 ### Aperto
-- v1.7 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
+- Daemon/HA: stessa soglia adattiva usando un sensore di umidità di Home Assistant.
+- v1.8 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
   sostituzione (solo modelli verificati, backup e rilettura). Sulla ET-2810 la EEPROM via rete e' bloccata:
   valutare il comando `rw` (azzeramento temporaneo, serve solo il numero di serie) o il collegamento USB.
 - Link di affiliazione a kit tamponi e inchiostro: dopo l'approvazione Play e il parere del gestor.

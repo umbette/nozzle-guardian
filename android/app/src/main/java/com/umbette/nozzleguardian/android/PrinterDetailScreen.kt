@@ -68,7 +68,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.umbette.nozzleguardian.BuildConfig
 import com.umbette.nozzleguardian.R
+import com.umbette.nozzleguardian.engine.ClimateEngine
+import com.umbette.nozzleguardian.engine.ClimateMode
+import com.umbette.nozzleguardian.engine.ClimateReason
 import com.umbette.nozzleguardian.engine.CompatibilityReport
+import com.umbette.nozzleguardian.engine.GuardianState
 import com.umbette.nozzleguardian.engine.InkSavingsCalculator
 import com.umbette.nozzleguardian.engine.PrinterClassification
 import com.umbette.nozzleguardian.engine.PrinterKind
@@ -96,6 +100,7 @@ fun PrinterDetailScreen(
     var preferredFormat by remember(profile.id, cfg.preferredFormat) { mutableStateOf(cfg.preferredFormat) }
     var mediaType by remember(profile.id, cfg.mediaType) { mutableStateOf(cfg.mediaType) }
     var inkProfile by remember(profile.id, cfg.inkProfile) { mutableStateOf(cfg.inkProfile) }
+    var climateMode by remember(profile.id, cfg.climateMode) { mutableStateOf(cfg.climateMode) }
     var locationId by remember(profile.id, profile.locationId) { mutableStateOf(profile.locationId) }
     var daysFloat by remember(profile.id, cfg.inactivityThresholdDays) {
         mutableFloatStateOf(cfg.inactivityThresholdDays.toFloat())
@@ -557,6 +562,14 @@ fun PrinterDetailScreen(
                         ),
                     )
                 }
+
+                ClimateThresholdSection(
+                    baseDays = daysFloat.toInt(),
+                    climateMode = climateMode,
+                    hasAccess = ui.entitlement.hasAccess(ProFeature.CLIMATE_ADAPTIVE),
+                    onModeChange = { climateMode = it },
+                    onLocked = { viewModel.requestPaywall(ProFeature.CLIMATE_ADAPTIVE) },
+                )
             }
         }
 
@@ -676,6 +689,7 @@ fun PrinterDetailScreen(
                         mediaType = mediaType,
                         inkProfile = inkProfile,
                         locationId = locationId,
+                        climateMode = climateMode,
                     )
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -688,3 +702,46 @@ fun PrinterDetailScreen(
 }
 
 private const val PURGE_UNDO_SECONDS = 5
+
+/** Room climate selector plus today's effective threshold, so the user sees what changes. */
+@Composable
+private fun ClimateThresholdSection(
+    baseDays: Int,
+    climateMode: String,
+    hasAccess: Boolean,
+    onModeChange: (String) -> Unit,
+    onLocked: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.climate_label), style = MaterialTheme.typography.bodyMedium)
+            if (!hasAccess) ProBadge(stringResource(R.string.badge_pro))
+        }
+        CompactSelector(
+            label = stringResource(R.string.climate_mode_label),
+            current = ClimateMode.fromCode(climateMode).code,
+            options = listOf(
+                ClimateMode.SEASONAL.code to stringResource(R.string.climate_seasonal),
+                ClimateMode.DRY.code to stringResource(R.string.climate_dry),
+                ClimateMode.FIXED.code to stringResource(R.string.climate_fixed),
+            ),
+            onSelect = { if (hasAccess) onModeChange(it) else onLocked() },
+        )
+        val preview = ClimateEngine.effectiveThreshold(
+            GuardianState(inactivityThresholdDays = baseDays, climateMode = climateMode),
+            adaptive = hasAccess,
+        )
+        val reason = when (preview.reason) {
+            ClimateReason.HEATING_SEASON -> stringResource(R.string.climate_reason_heating)
+            ClimateReason.SUMMER -> stringResource(R.string.climate_reason_summer)
+            ClimateReason.DRY_ROOM -> stringResource(R.string.climate_reason_dry)
+            ClimateReason.NONE -> stringResource(R.string.climate_reason_none)
+        }
+        Text(
+            stringResource(R.string.climate_effective, preview.days, reason),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (preview.adjusted) AccentCyan else TextMuted,
+        )
+        Text(stringResource(R.string.climate_hint), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+    }
+}
