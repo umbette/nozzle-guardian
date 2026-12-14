@@ -275,8 +275,8 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             val printColorModes = attrs?.stringList("print-color-mode-supported").orEmpty().map { it.lowercase() }
             val mediaTypes = attrs?.stringList("media-type-supported").orEmpty().map { it.lowercase() }
 
-            val mono = ews?.monochromePages
-            val color = ews?.colorPages
+            var mono = ews?.monochromePages
+            var color = ews?.colorPages
             var total = ews?.totalPages
             val ippTotal = attrs?.firstInt("printer-impressions-completed")
             if (total == null && ippTotal != null && ippTotal >= 0) total = ippTotal
@@ -292,7 +292,20 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             } else {
                 emptyList()
             }
-            val markers = IppCodec.mergeMarkers(ippMarkers, snmpMarkers, ewsMarkers)
+            var markers = IppCodec.mergeMarkers(ippMarkers, snmpMarkers, ewsMarkers)
+
+            // Epson keeps colour/mono counters (and ink levels, where the model measures them) in a
+            // private status block that neither IPP nor its web page exposes.
+            val isEpson = IppCodec.detectBrand(model + " " + (ews?.makeAndModel ?: "")) == "epson"
+            if (isEpson && (mono == null || markers.none { it.hasReliableInkLevel })) {
+                SnmpCodec.queryEpsonStatus(host.trim())?.let { epson ->
+                    if (mono == null) mono = epson.monochromePages
+                    if (color == null) color = epson.colorPages
+                    if (markers.none { it.hasReliableInkLevel } && epson.inks.any { it.hasReliableInkLevel }) {
+                        markers = epson.inks
+                    }
+                }
+            }
 
             val (detectedTanks, detectedProfile) = IppCodec.detectInkProfile(model, markers)
             val effectiveProfile = if (state.inkProfile in listOf("cmyk", "cmyk6")) state.inkProfile else detectedProfile

@@ -324,3 +324,111 @@ async def query_snmp_printer_telemetry(
             transport.close()
 
     return telemetry
+
+
+# ---------------------------------------------------------------------------
+# Epson private status ("@BDC ST2" over SNMP, read-only)
+# ---------------------------------------------------------------------------
+# Epson inkjets answer a GET on this OID with the same binary status block their
+# own utilities read. The OID suffix encodes the command "st" + length 1 + 0x01.
+# It never changes printer state. Field 0x36 carries the colour and monochrome
+# page counters that the web page and the standard Printer-MIB do not expose.
+EPSON_ST2_OID = "1.3.6.1.4.1.1248.1.2.2.44.1.1.2.1.115.116.1.0.1"
+EPSON_INK_COLOURS = {
+    0x00: ("Black", "#1a1a1a"),
+    0x01: ("Cyan", "#00b7eb"),
+    0x02: ("Magenta", "#ff0090"),
+    0x03: ("Yellow", "#ffd700"),
+    0x04: ("Light Cyan", "#7fdbff"),
+    0x05: ("Light Magenta", "#ff80c8"),
+    0x07: ("Grey", "#8a8a8a"),
+    0x08: ("Light Black", "#555555"),
+    0x09: ("Red", "#e53935"),
+    0x0A: ("Blue", "#1e40af"),
+    0x0C: ("Light Grey", "#bdbdbd"),
+    0x0D: ("Orange", "#ff8f00"),
+    0x10: ("Photo Black", "#202020"),
+}
+
+
+@dataclass
+class EpsonStatus:
+    color_pages: Optional[int] = None
+    monochrome_pages: Optional[int] = None
+    # One entry per ink: level is 0-100, or -2 when the printer has no level sensor.
+    inks: List[Dict[str, Any]] = field(default_factory=list)
+
+
+def _le_counter(raw: bytes, start: int) -> Optional[int]:
+    if len(raw) < start + 4:
+        return None
+    val = int.from_bytes(raw[start:start + 4], "little", signed=True)
+    return val if val >= 0 else None
+
+
+def parse_epson_st2(payload: bytes) -> Optional[EpsonStatus]:
+    """Decodes an Epson "@BDC ST2" status block (as found anywhere inside a reply packet)."""
+    head = payload.find(b"@BDC ST2\r\n")
+    if head < 0:
+        return None
+    pos = head + len(b"@BDC ST2\r\n")
+    if len(payload) < pos + 2:
+        return None
+    end = min(len(payload), pos + 2 + int.from_bytes(payload[pos:pos + 2], "little"))
+    pos += 2
+    status = EpsonStatus()
+    while pos + 2 <= end:
+        ftype, flen = payload[pos], payload[pos + 1]
+        item = payload[pos + 2:pos + 2 + flen]
+        pos += 2 + flen
+        if ftype == 0x0F and item:
+            step = item[0] or 3
+            for off in range(1, len(item) - step + 1, step):
+                colour_code, level = item[off + 1], item[off + 2]
+                name, hex_colour = EPSON_INK_COLOURS.get(colour_code, (f"Ink {colour_code}", ""))
+                status.inks.append({
+                    "name": name,
+                    "level": level if level <= 100 else -2,
+                    "type": "ink",
+                    "color": hex_colour,
+                })
+        elif ftype == 0x36 and len(item) >= 16:
+            # [0:4] normal paper, [4:8] page, [8:12] colour, [12:16] monochrome (-1 = not counted)
+            status.color_pages = _le_counter(item, 8)
+            status.monochrome_pages = _le_counter(item, 12)
+    return status
+
+
+def _blocking_epson_query(host: str, port: int, community: str, timeout_sec: float) -> Optional[EpsonStatus]:
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    pkt = build_snmpv1_request(SNMP_GET_REQUEST, EPSON_ST2_OID, community=community, request_id=0x5354)
+    with socket.socket(family, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout_sec)
+        for _ in range(2):
+            try:
+                sock.sendto(pkt, (host, port))
+                data, _ = sock.recvfrom(65535)
+            except OSError:
+                continue
+            parsed = parse_epson_st2(data)
+            if parsed is not None:
+                return parsed
+    return None
+
+
+async def query_epson_status(
+    host: str,
+    port: int = 161,
+    community: str = "public",
+    timeout_sec: float = 1.5,
+) -> Optional[EpsonStatus]:
+    """Reads Epson colour/mono page counters and ink levels; None when the printer does not answer."""
+    if not host:
+        return None
+    try:
+        return await asyncio.get_running_loop().run_in_executor(
+            None, _blocking_epson_query, host, port, community, timeout_sec
+        )
+    except Exception as e:
+        logger.debug(f"Epson status query failed for {host}:{port}: {e}")
+        return None

@@ -18,6 +18,13 @@ data class SnmpPrinterTelemetry(
     val markers: List<MarkerSupply> = emptyList(),
 )
 
+/** Epson private "@BDC ST2" status: colour/mono page counters and per-ink levels (-2 = no sensor). */
+data class EpsonStatus(
+    val colorPages: Int? = null,
+    val monochromePages: Int? = null,
+    val inks: List<MarkerSupply> = emptyList(),
+)
+
 /**
  * Pure-Kotlin RFC 1157 / RFC 3805 ASN.1 BER SNMPv1 codec & UDP client for Printer-MIB telemetry.
  */
@@ -352,6 +359,101 @@ object SnmpCodec {
             }
         } catch (_: Exception) {
             SnmpPrinterTelemetry()
+        }
+    }
+
+    // Epson inkjets answer a GET on this OID with the binary status block their own utilities read
+    // (command "st", length 1, 0x01). Read-only. Field 0x36 holds the colour and mono page counters.
+    const val EPSON_ST2_OID = "1.3.6.1.4.1.1248.1.2.2.44.1.1.2.1.115.116.1.0.1"
+    private val EPSON_HEADER = "@BDC ST2\r\n".toByteArray(Charsets.US_ASCII)
+    private val EPSON_INK_COLOURS = mapOf(
+        0x00 to ("Black" to "#1a1a1a"),
+        0x01 to ("Cyan" to "#00b7eb"),
+        0x02 to ("Magenta" to "#ff0090"),
+        0x03 to ("Yellow" to "#ffd700"),
+        0x04 to ("Light Cyan" to "#7fdbff"),
+        0x05 to ("Light Magenta" to "#ff80c8"),
+        0x07 to ("Grey" to "#8a8a8a"),
+        0x08 to ("Light Black" to "#555555"),
+        0x09 to ("Red" to "#e53935"),
+        0x0A to ("Blue" to "#1e40af"),
+        0x0C to ("Light Grey" to "#bdbdbd"),
+        0x0D to ("Orange" to "#ff8f00"),
+        0x10 to ("Photo Black" to "#202020"),
+    )
+
+    private fun indexOf(haystack: ByteArray, needle: ByteArray): Int {
+        outer@ for (i in 0..haystack.size - needle.size) {
+            for (j in needle.indices) if (haystack[i + j] != needle[j]) continue@outer
+            return i
+        }
+        return -1
+    }
+
+    private fun leCounter(raw: ByteArray, start: Int): Int? {
+        if (raw.size < start + 4) return null
+        var v = 0
+        for (k in 3 downTo 0) v = (v shl 8) or (raw[start + k].toInt() and 0xFF)
+        return if (v >= 0) v else null
+    }
+
+    /** Decodes an Epson "@BDC ST2" block found anywhere inside [payload]; null if there is none. */
+    fun parseEpsonSt2(payload: ByteArray): EpsonStatus? {
+        val head = indexOf(payload, EPSON_HEADER)
+        if (head < 0) return null
+        var pos = head + EPSON_HEADER.size
+        if (payload.size < pos + 2) return null
+        val declared = (payload[pos].toInt() and 0xFF) or ((payload[pos + 1].toInt() and 0xFF) shl 8)
+        pos += 2
+        val end = minOf(payload.size, pos + declared)
+        var color: Int? = null
+        var mono: Int? = null
+        val inks = mutableListOf<MarkerSupply>()
+        while (pos + 2 <= end) {
+            val type = payload[pos].toInt() and 0xFF
+            val len = payload[pos + 1].toInt() and 0xFF
+            val item = payload.copyOfRange(pos + 2, minOf(payload.size, pos + 2 + len))
+            pos += 2 + len
+            if (type == 0x0F && item.isNotEmpty()) {
+                val step = (item[0].toInt() and 0xFF).takeIf { it > 0 } ?: 3
+                var off = 1
+                while (off + step <= item.size) {
+                    val code = item[off + 1].toInt() and 0xFF
+                    val level = item[off + 2].toInt() and 0xFF
+                    val (name, hex) = EPSON_INK_COLOURS[code] ?: ("Ink $code" to "")
+                    inks += MarkerSupply(name = name, level = if (level <= 100) level else -2, type = "ink", colorHex = hex)
+                    off += step
+                }
+            } else if (type == 0x36 && item.size >= 16) {
+                // [0:4] normal paper, [4:8] page, [8:12] colour, [12:16] mono; -1 = not counted.
+                color = leCounter(item, 8)
+                mono = leCounter(item, 12)
+            }
+        }
+        return EpsonStatus(colorPages = color, monochromePages = mono, inks = inks)
+    }
+
+    fun queryEpsonStatus(host: String, port: Int = 161, community: String = "public", timeoutMs: Int = 1500): EpsonStatus? {
+        if (host.isBlank()) return null
+        return try {
+            val address = InetAddress.getByName(host)
+            DatagramSocket().use { socket ->
+                socket.soTimeout = timeoutMs
+                val pkt = buildSnmpV1Request(SNMP_GET_REQUEST, EPSON_ST2_OID, community, 0x5354)
+                repeat(2) {
+                    try {
+                        socket.send(DatagramPacket(pkt, pkt.size, address, port))
+                        val rx = ByteArray(4096)
+                        val rxPkt = DatagramPacket(rx, rx.size)
+                        socket.receive(rxPkt)
+                        parseEpsonSt2(rx.copyOf(rxPkt.length))?.let { return it }
+                    } catch (_: Exception) {
+                    }
+                }
+                null
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 }

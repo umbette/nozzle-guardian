@@ -18,8 +18,8 @@ import httpx
 from .config import settings
 from .ipp import PRINTER_STATE_MAP, query_ipp_attributes, send_ipp_print_job
 from .local_spooler import is_local_queue_target, query_local_printer_status, send_local_print_job
-from .snmp import query_snmp_printer_telemetry
-from .hardware import SIX_TANK_MODELS, classify_hardware
+from .snmp import query_epson_status, query_snmp_printer_telemetry
+from .hardware import SIX_TANK_MODELS, classify_hardware, detect_brand
 from .pwg import parse_urf_resolutions, urf_types_as_pwg
 
 logger = logging.getLogger("nozzle_guardian.printer")
@@ -127,6 +127,11 @@ def _html_to_text(raw_content: str) -> str:
         return parser.get_text()
     except Exception:
         return re.sub(r"<[^>]+>", " ", raw_content)
+
+
+def _level_known(marker: Dict[str, Any]) -> bool:
+    level = marker.get("level")
+    return isinstance(level, int) and 0 <= level <= 100
 
 
 def _as_list(value: Any) -> List[Any]:
@@ -432,6 +437,19 @@ class UniversalPrinterClient:
                 total_pages = snmp_res.total_pages
             if not markers and snmp_res.markers:
                 markers = snmp_res.markers
+
+        # Epson keeps colour and mono counters (and ink levels, where the model measures them)
+        # in a private status block that neither IPP nor its web page exposes.
+        needs_epson = mono_pages is None or not any(_level_known(m) for m in markers)
+        if needs_epson and self.port != 60000 and self.snmp_port > 0 and detect_brand(model) == "epson":
+            epson = await query_epson_status(self.host, port=self.snmp_port, timeout_sec=min(1.5, self.timeout))
+            if epson is not None:
+                if mono_pages is None and epson.monochrome_pages is not None:
+                    mono_pages = epson.monochrome_pages
+                if color_pages is None and epson.color_pages is not None:
+                    color_pages = epson.color_pages
+                if not any(_level_known(m) for m in markers) and any(_level_known(i) for i in epson.inks):
+                    markers = epson.inks
 
         tank_count, detected_profile = _detect_ink_profile(model, markers)
         if self.preferred_ink_profile in ("cmyk", "cmyk6"):
