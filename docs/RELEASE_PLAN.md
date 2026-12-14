@@ -128,6 +128,15 @@
   messaggio sulla protezione della testina invece che sul risparmio d'inchiostro.
 - Testi Pro in app corretti in 5 lingue (niente "silenzioso", niente "ogni 12 h" come frequenza di stampa).
 
+### v1.6.7 (2026-12-14) — nuovo pacchetto per Google Play
+- Account sviluppatore Play creato: personale, nome pubblico **Bestagon Lab**, stato DSA "non commerciante".
+- `applicationId` cambiato da `com.umbette.nozzleguardian` a **`com.bestagonlab.nozzleguardian`** prima del primo
+  upload (il pacchetto su Play è permanente). Namespace e package Kotlin restano invariati.
+- Chi ha l'APK di GitHub ≤ 1.6.6 deve disinstallarlo: la 1.6.7 si installa come app separata e le stampanti
+  vanno ri-aggiunte con "Trova stampanti".
+- Prima di attivare il Pro a pagamento: consulenza con un gestor (residenza in Spagna, lavoro dipendente,
+  RETA/036, stato DSA).
+
 ### Aperto
 - Raccogliere segnalazioni reali per Canon, HP e Brother (oggi solo Epson verificata).
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
@@ -141,7 +150,7 @@ Le feste rallentano il reclutamento, quindi conviene partire subito. Post pronti
 ### Fase 0 — Prerequisiti (tu, entro il 12 dicembre)
 1. Copiare `/opt/epson-guardian/signing/` (upload key + password) in Bitwarden.
 2. Account Google Play Console (25 $). La verifica dell'identità può richiedere alcuni giorni: è il primo passo.
-3. Creare l'app `com.umbette.nozzleguardian`, caricare l'AAB v1.6.6 nel track **Closed testing**, prodotto
+3. Creare l'app `com.bestagonlab.nozzleguardian`, caricare l'AAB v1.6.7 nel track **Closed testing**, prodotto
    `nozzle_guardian_pro_lifetime` a 4,99 €, Data Safety "nessun dato raccolto", scheda nelle 5 lingue
    (`docs/GOOGLE_PLAY_RELEASE_GUIDE.md`), feature graphic `docs/play-store/feature-graphic.png` e screenshot.
 4. Creare un Google Group per i tester e collegarlo al closed test; annotare i due link (gruppo e opt-in).
