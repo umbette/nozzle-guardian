@@ -166,6 +166,10 @@
 
 ### Aperto
 - Daemon/HA: stessa soglia adattiva usando un sensore di umidità di Home Assistant.
+- Rimandato (2026-12-14): umidità/temperatura da servizio meteo. Se si riprende: MET Norway
+  (gratis anche per app a pagamento, CC BY 4.0; Open-Meteo gratuito solo non commerciale), umidità interna
+  stimata dal punto di rugiada esterno, città da elenco offline, funzione facoltativa. Cambia la scheda
+  "Sicurezza dei dati" (posizione approssimativa) e la frase "nessun dato raccolto".
 - v1.8 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
   sostituzione (solo modelli verificati, backup e rilettura). Sulla ET-2810 la EEPROM via rete e' bloccata:
   valutare il comando `rw` (azzeramento temporaneo, serve solo il numero di serie) o il collegamento USB.
