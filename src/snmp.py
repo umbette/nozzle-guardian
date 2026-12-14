@@ -8,7 +8,10 @@ IPPS or vendor EWS HTML omits counters (e.g., Epson EcoTank Series).
 
 import asyncio
 from dataclasses import dataclass, field
+import json
 import logging
+from pathlib import Path
+import re
 import socket
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -357,6 +360,10 @@ class EpsonStatus:
     monochrome_pages: Optional[int] = None
     # One entry per ink: level is 0-100, or -2 when the printer has no level sensor.
     inks: List[Dict[str, Any]] = field(default_factory=list)
+    # Field 0x37, one entry per waste counter: 0 not full, 1 near full, 2 full.
+    waste_states: List[int] = field(default_factory=list)
+    # Field 0x02 error 0x10: "waste ink pad counter overflow" (the printer has stopped).
+    waste_overflow: bool = False
 
 
 def _le_counter(raw: bytes, start: int) -> Optional[int]:
@@ -392,6 +399,10 @@ def parse_epson_st2(payload: bytes) -> Optional[EpsonStatus]:
                     "type": "ink",
                     "color": hex_colour,
                 })
+        elif ftype == 0x02 and item:
+            status.waste_overflow = 0x10 in item
+        elif ftype == 0x37 and len(item) >= 2 and item[0] in (1, 2):
+            status.waste_states = [item[i] for i in range(1, len(item), item[0])]
         elif ftype == 0x36 and len(item) >= 16:
             # [0:4] normal paper, [4:8] page, [8:12] colour, [12:16] monochrome (-1 = not counted)
             status.color_pages = _le_counter(item, 8)
@@ -432,6 +443,143 @@ async def query_epson_status(
     except Exception as e:
         logger.debug(f"Epson status query failed for {host}:{port}: {e}")
         return None
+
+
+# ---------------------------------------------------------------------------
+# Epson waste ink pads (read-only)
+# ---------------------------------------------------------------------------
+# Every Epson inkjet keeps a counter of the ink sent to its waste pads and stops
+# printing when it reaches the limit. The ST2 block above reports a coarse state
+# (not full / near full / full); the exact percentage sits in the EEPROM, which
+# older firmware lets us *read* over SNMP with a per-model key. Recent firmware
+# (ET-2800/2810/2814, L3250, ...) refuses it with ":NA;". Nothing here writes.
+EPSON_CTRL_OID = "1.3.6.1.4.1.1248.1.2.2.44.1.1.2.1"
+_EE_REPLY = re.compile(rb"EE:([0-9A-Fa-f]{4})([0-9A-Fa-f]{2})")
+_WASTE_TABLE_PATH = Path(__file__).resolve().parent / "tables" / "epson_waste_models.json"
+_waste_table: Optional[Dict[str, Any]] = None
+
+
+def epson_waste_models() -> Dict[str, Any]:
+    global _waste_table
+    if _waste_table is None:
+        try:
+            _waste_table = json.loads(_WASTE_TABLE_PATH.read_text())["models"]
+        except (OSError, ValueError, KeyError) as e:
+            logger.warning(f"Epson waste table unavailable: {e}")
+            _waste_table = {}
+    return _waste_table
+
+
+def epson_waste_profile(make_and_model: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Finds the read profile for a model string such as "EPSON ET-2810 Series" (longest name wins)."""
+    if not make_and_model:
+        return None
+    text = make_and_model.upper()
+    best, best_len = None, 0
+    for name, profile in epson_waste_models().items():
+        for candidate in [name, *profile.get("aliases", [])]:
+            c = candidate.upper()
+            if len(c) > best_len and re.search(rf"(?<![A-Z0-9]){re.escape(c)}(?![A-Z0-9])", text):
+                best, best_len = profile, len(c)
+    return best
+
+
+def epson_eeprom_read_oid(address: int, read_key: List[int]) -> str:
+    payload = [read_key[0], read_key[1], 0x41, 0xBE, 0xA0, address & 0xFF, address >> 8]
+    cmd = [0x7C, 0x7C, len(payload), 0] + payload  # "||" = EEPROM, length little endian
+    return EPSON_CTRL_OID + "." + ".".join(str(b) for b in cmd)
+
+
+class EpsonEepromLocked(Exception):
+    """The firmware refuses EEPROM access over the network."""
+
+
+def parse_epson_eeprom_reply(payload: bytes, address: int) -> Optional[int]:
+    """Value of one EEPROM byte from an "||" reply; raises EpsonEepromLocked on ":NA;"."""
+    m = _EE_REPLY.search(payload)
+    if m:
+        return int(m.group(2), 16) if int(m.group(1), 16) == address else None
+    if b":NA;" in payload:
+        raise EpsonEepromLocked()
+    return None
+
+
+def epson_waste_percentages(profile: Dict[str, Any], read_byte) -> Optional[List[Dict[str, Any]]]:
+    """Reads each counter of the profile with read_byte(address) -> Optional[int]."""
+    out = []
+    for counter in profile["counters"]:
+        raw = [read_byte(a) for a in counter["addresses"]]
+        if any(b is None for b in raw):
+            return None
+        value = int.from_bytes(bytes(raw), "little")
+        out.append({"name": counter["name"], "percent": round(value / counter["divider"], 1)})
+    return out
+
+
+def summarize_waste(st2: Optional["EpsonStatus"], counters: Optional[List[Dict[str, Any]]],
+                    eeprom_locked: bool = False) -> Optional[Dict[str, Any]]:
+    """Combines the ST2 state and the EEPROM percentages into one report for the UI."""
+    states = list(st2.waste_states) if st2 else []
+    overflow = bool(st2 and st2.waste_overflow)
+    if not states and not counters and not overflow:
+        return None
+    percent = max((c["percent"] for c in counters), default=None) if counters else None
+    if overflow or 2 in states or (percent is not None and percent >= 100):
+        state = "full"
+    elif 1 in states or (percent is not None and percent >= 90):
+        state = "near_full"
+    elif percent is not None and percent >= 75:
+        state = "attention"
+    else:
+        state = "ok"
+    return {
+        "state": state,
+        "percent": percent,
+        "counters": counters or [],
+        "source": "eeprom" if counters else "status",
+        "eeprom_locked": eeprom_locked,
+    }
+
+
+def _blocking_epson_waste_read(host: str, port: int, community: str, timeout_sec: float,
+                               profile: Dict[str, Any]) -> Tuple[Optional[List[Dict[str, Any]]], bool]:
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout_sec)
+        cache: Dict[int, Optional[int]] = {}
+
+        def read_byte(address: int) -> Optional[int]:
+            if address not in cache:
+                oid = epson_eeprom_read_oid(address, profile["read_key"])
+                cache[address] = parse_epson_eeprom_reply(
+                    _snmp_get_octets(sock, host, port, oid, community, 0x4545 + address), address)
+            return cache[address]
+
+        try:
+            return epson_waste_percentages(profile, read_byte), False
+        except EpsonEepromLocked:
+            return None, True
+        except OSError:
+            return None, False
+
+
+async def query_epson_waste(
+    host: str,
+    profile: Dict[str, Any],
+    port: int = 161,
+    community: str = "public",
+    timeout_sec: float = 1.5,
+) -> Tuple[Optional[List[Dict[str, Any]]], bool]:
+    """Reads the waste counters in percent. Returns (counters or None, eeprom_locked)."""
+    if not host or not profile:
+        return None, False
+    try:
+        return await asyncio.get_running_loop().run_in_executor(
+            None, _blocking_epson_waste_read, host, port, community, timeout_sec, profile
+        )
+    except Exception as e:
+        logger.debug(f"Epson waste read failed for {host}:{port}: {e}")
+        return None, False
 
 
 # ---------------------------------------------------------------------------

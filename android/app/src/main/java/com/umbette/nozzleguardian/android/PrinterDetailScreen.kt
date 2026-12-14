@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +75,7 @@ import com.umbette.nozzleguardian.engine.PrinterKind
 import com.umbette.nozzleguardian.engine.PrinterProfile
 import com.umbette.nozzleguardian.engine.ProFeature
 import com.umbette.nozzleguardian.engine.PurgeMode
+import com.umbette.nozzleguardian.engine.WasteState
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -304,6 +306,45 @@ fun PrinterDetailScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        st?.wasteInk?.let { waste ->
+            val (badge, badgeColor) = when (waste.state) {
+                WasteState.OK -> R.string.waste_state_ok to StatusGreen
+                WasteState.ATTENTION -> R.string.waste_state_attention to StatusAmber
+                WasteState.NEAR_FULL -> R.string.waste_state_near_full to StatusAmber
+                WasteState.FULL -> R.string.waste_state_full to StatusRed
+            }
+            ModernCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.waste_card_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    StatusBadge(label = stringResource(badge), color = badgeColor)
+                }
+                waste.percent?.let { pct ->
+                    LinearProgressIndicator(
+                        progress = { (pct / 100.0).coerceIn(0.0, 1.0).toFloat() },
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                        color = badgeColor,
+                        trackColor = CardBorder,
+                    )
+                    Text(
+                        stringResource(R.string.waste_percent, String.format(java.util.Locale.getDefault(), "%.1f", pct)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary,
+                    )
+                }
+                if (!waste.fromEeprom) {
+                    Text(stringResource(R.string.waste_no_percent), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
+                if (waste.state != WasteState.OK) {
+                    Text(stringResource(R.string.waste_advice), style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                 }
             }
         }

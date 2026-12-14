@@ -279,4 +279,12 @@
     <string name="home_summary_never">Nessuno spurgo per ora. Riceverai un promemoria quando una stampante resta ferma troppo a lungo.</string>
     <string name="detail_report_compat">Segnala come funziona con questa stampante</string>
     <string name="detail_report_compat_hint">Apre un modulo GitHub precompilato solo con modello e formati supportati (nessun indirizzo IP).</string>
+    <string name="waste_card_title">Tamponi inchiostro di scarto</string>
+    <string name="waste_state_ok">OK</string>
+    <string name="waste_state_attention">Da tenere d\'occhio</string>
+    <string name="waste_state_near_full">Quasi pieni</string>
+    <string name="waste_state_full">Pieni</string>
+    <string name="waste_percent">Riempimento: %1$s%%</string>
+    <string name="waste_no_percent">Questa stampante comunica solo se i tamponi sono a posto, quasi pieni o pieni: il firmware non espone la percentuale esatta.</string>
+    <string name="waste_advice">Quando i tamponi si riempiono la stampante si blocca. Puoi sostituirli o pulirli (i kit costano pochi euro) oppure montare un serbatoio di scarico esterno.</string>
 </resources>

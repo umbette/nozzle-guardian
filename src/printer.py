@@ -7,6 +7,7 @@ Brother Inkvestment, and any IPP Everywhere / AirPrint / ipp-usb printer without
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 import re
 from dataclasses import dataclass, field
@@ -18,7 +19,14 @@ import httpx
 from .config import settings
 from .ipp import PRINTER_STATE_MAP, query_ipp_attributes, send_ipp_print_job
 from .local_spooler import is_local_queue_target, query_local_printer_status, send_local_print_job
-from .snmp import query_brother_status, query_epson_status, query_snmp_printer_telemetry
+from .snmp import (
+    epson_waste_profile,
+    query_brother_status,
+    query_epson_status,
+    query_epson_waste,
+    query_snmp_printer_telemetry,
+    summarize_waste,
+)
 from .hardware import SIX_TANK_MODELS, classify_hardware, detect_brand
 from .pwg import parse_urf_resolutions, urf_types_as_pwg
 
@@ -84,6 +92,8 @@ class PrinterStatus:
     media_types_supported: List[str] = field(default_factory=list)
     tank_count: int = 4
     ink_profile: str = "cmyk"
+    # Epson waste ink pads: {"state", "percent", "counters", "source", "eeprom_locked"} or None.
+    waste_ink: Optional[Dict[str, Any]] = None
 
     @property
     def has_channel_telemetry(self) -> bool:
@@ -205,6 +215,8 @@ class UniversalPrinterClient:
         self.snmp_port = snmp_port
         self._lock = asyncio.Lock()
         self.last_status: Optional[PrinterStatus] = None
+        # (monotonic time, counters, eeprom_locked) of the last EEPROM waste read.
+        self._waste_cache: Optional[Tuple[float, Optional[List[Dict[str, Any]]], bool]] = None
         self._ews_hit: Optional[tuple] = None  # (scheme, endpoint) che ha funzionato l'ultima volta
 
     @property
@@ -323,6 +335,21 @@ class UniversalPrinterClient:
             return "na_letter_8.5x11in"
         return "iso_a4_210x297mm"
 
+    async def _read_epson_waste(self, model: Optional[str], epson) -> Optional[Dict[str, Any]]:
+        """Waste pad state from ST2, plus the EEPROM percentage on models that allow reading it."""
+        profile = epson_waste_profile(model)
+        counters, locked = None, False
+        if profile is not None:
+            cached = self._waste_cache
+            if cached is not None and (cached[2] or time.monotonic() - cached[0] < 1800):
+                counters, locked = cached[1], cached[2]
+            else:
+                counters, locked = await query_epson_waste(
+                    self.host, profile, port=self.snmp_port, timeout_sec=min(1.5, self.timeout))
+                if counters is not None or locked:
+                    self._waste_cache = (time.monotonic(), counters, locked)
+        return summarize_waste(epson, counters, eeprom_locked=locked)
+
     async def get_status(self) -> PrinterStatus:
         """
         Queries IPP Get-Printer-Attributes, optional SNMPv1 MIB counters, and Vendor Web EWS
@@ -440,9 +467,11 @@ class UniversalPrinterClient:
 
         # Epson keeps colour and mono counters (and ink levels, where the model measures them)
         # in a private status block that neither IPP nor its web page exposes.
-        needs_epson = mono_pages is None or not any(_level_known(m) for m in markers)
-        if needs_epson and self.port != 60000 and self.snmp_port > 0 and detect_brand(model) == "epson":
+        # The same block carries the waste ink pad state, so it is read on every Epson poll.
+        waste_ink = None
+        if self.port != 60000 and self.snmp_port > 0 and detect_brand(model) == "epson":
             epson = await query_epson_status(self.host, port=self.snmp_port, timeout_sec=min(1.5, self.timeout))
+            waste_ink = await self._read_epson_waste(model, epson)
             if epson is not None:
                 if mono_pages is None and epson.monochrome_pages is not None:
                     mono_pages = epson.monochrome_pages
@@ -494,6 +523,7 @@ class UniversalPrinterClient:
             media_types_supported=media_types_supported,
             tank_count=tank_count,
             ink_profile=ink_profile,
+            waste_ink=waste_ink,
         )
         self.last_status = status
         return status

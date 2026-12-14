@@ -267,4 +267,12 @@
     <string name="home_summary_never">Aún no hay purgas. Recibirás un aviso cuando una impresora esté inactiva demasiado tiempo.</string>
     <string name="detail_report_compat">Informar de cómo funciona con esta impresora</string>
     <string name="detail_report_compat_hint">Abre un formulario de GitHub rellenado solo con el modelo y los formatos compatibles (sin dirección IP).</string>
+    <string name="waste_card_title">Almohadillas de tinta residual</string>
+    <string name="waste_state_ok">OK</string>
+    <string name="waste_state_attention">Vigilar</string>
+    <string name="waste_state_near_full">Casi llenas</string>
+    <string name="waste_state_full">Llenas</string>
+    <string name="waste_percent">Llenado: %1$s%%</string>
+    <string name="waste_no_percent">Esta impresora solo indica si las almohadillas están bien, casi llenas o llenas: su firmware no expone el porcentaje exacto.</string>
+    <string name="waste_advice">Cuando las almohadillas se llenan, la impresora se bloquea. Puedes sustituirlas o limpiarlas (los kits cuestan pocos euros) o instalar un depósito de tinta residual externo.</string>
 </resources>

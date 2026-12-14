@@ -279,4 +279,12 @@
     <string name="home_summary_never">No purges yet. You will get a reminder when a printer sits idle too long.</string>
     <string name="detail_report_compat">Report how it works with this printer</string>
     <string name="detail_report_compat_hint">Opens a prefilled GitHub form with model and supported formats only (no IP address).</string>
+    <string name="waste_card_title">Waste ink pads</string>
+    <string name="waste_state_ok">OK</string>
+    <string name="waste_state_attention">Keep an eye on it</string>
+    <string name="waste_state_near_full">Nearly full</string>
+    <string name="waste_state_full">Full</string>
+    <string name="waste_percent">Filled: %1$s%%</string>
+    <string name="waste_no_percent">This printer reports only whether the pads are OK, nearly full or full: its firmware does not expose the exact percentage.</string>
+    <string name="waste_advice">When the pads fill up the printer stops. Replace or clean them (kits cost a few euros), or fit an external waste ink tank.</string>
 </resources>

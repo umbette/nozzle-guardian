@@ -89,6 +89,7 @@
         <div id="printerModel" style="font-weight: 600; margin-bottom: 4px;">Connessione in corso...</div>
         <div id="printerMeta" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">Tecnologia: - | Formato: -</div>
         <div id="markersBar" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
+        <div id="wasteInk" style="display:none; font-size:0.78rem; margin-bottom:8px;"></div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
           Pagine B/N: <strong id="pagesMono">-</strong> | Pagine Colori: <strong id="pagesColor">-</strong> | Totali: <strong id="pagesTotal">-</strong>
         </div>
@@ -280,6 +281,20 @@
             const lvl = (m.level !== null && m.level !== undefined && m.level >= 0) ? `${m.level}%` : '?';
             return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid #334155;font-size:0.72rem;"><span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;"></span>${escapeHtml(m.name)}: <strong>${lvl}</strong></span>`;
           }).join('');
+        }
+        const wEl = document.getElementById('wasteInk');
+        if (wEl) {
+          const w = data.waste_ink;
+          if (w && w.state) {
+            const labels = { ok: ['🟢', 'OK'], attention: ['🟡', 'da tenere d\'occhio'], near_full: ['🟠', 'quasi pieni'], full: ['🔴', 'pieni: stampante bloccata'] };
+            const [icon, text] = labels[w.state] || ['⚪', w.state];
+            const pct = (typeof w.percent === 'number') ? ` (${w.percent.toFixed(1)}%)` : '';
+            const note = (w.source === 'status') ? ' · percentuale non esposta da questo firmware' : '';
+            wEl.innerText = `${icon} Tamponi d'inchiostro: ${text}${pct}${note}`;
+            wEl.style.display = 'block';
+          } else {
+            wEl.style.display = 'none';
+          }
         }
         const isSixTank = data.ink_profile === 'cmyk6' || (data.tank_count || 4) >= 6;
         const p6Group = document.getElementById('photo6PurgeGroup');

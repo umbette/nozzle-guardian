@@ -24,7 +24,24 @@ data class EpsonStatus(
     val monochromePages: Int? = null,
     val inks: List<MarkerSupply> = emptyList(),
     val raw: ByteArray = ByteArray(0),
+    /** Field 0x37, one entry per waste counter: 0 not full, 1 near full, 2 full. */
+    val wasteStates: List<Int> = emptyList(),
+    /** Field 0x02 error 0x10: waste ink pad counter overflow (the printer has stopped). */
+    val wasteOverflow: Boolean = false,
 )
+
+/** Read-only EEPROM location of one Epson waste counter (little-endian bytes, value / divider = %). */
+class EpsonWasteCounter(val name: String, val addresses: IntArray, val divider: Double)
+
+class EpsonWasteProfile(
+    val name: String,
+    val readKey0: Int,
+    val readKey1: Int,
+    val counters: List<EpsonWasteCounter>,
+    val aliases: List<String>,
+)
+
+class EpsonEepromLockedException : Exception("EEPROM access refused by the firmware")
 
 /** Brother brInfo* blocks: page counters and ink/toner levels (mapping not yet tester-verified). */
 data class BrotherStatus(
@@ -419,14 +436,16 @@ object SnmpCodec {
         var color: Int? = null
         var mono: Int? = null
         val inks = mutableListOf<MarkerSupply>()
+        var wasteStates = emptyList<Int>()
+        var wasteOverflow = false
         val diag = ByteArrayOutputStream()
         while (pos + 2 <= end) {
             val type = payload[pos].toInt() and 0xFF
             val len = payload[pos + 1].toInt() and 0xFF
             val item = payload.copyOfRange(pos + 2, minOf(payload.size, pos + 2 + len))
             pos += 2 + len
-            // Only the ink and counter fields go into reports: other fields carry the serial number.
-            if (type == 0x0F || type == 0x36) {
+            // Only ink, counter, waste and error fields go into reports: others carry the serial number.
+            if (type == 0x0F || type == 0x36 || type == 0x37 || type == 0x02) {
                 diag.write(type)
                 diag.write(len)
                 diag.write(item)
@@ -441,13 +460,120 @@ object SnmpCodec {
                     inks += MarkerSupply(name = name, level = if (level <= 100) level else -2, type = "ink", colorHex = hex)
                     off += step
                 }
+            } else if (type == 0x02 && item.isNotEmpty()) {
+                wasteOverflow = item.any { (it.toInt() and 0xFF) == 0x10 }
+            } else if (type == 0x37 && item.size >= 2 && (item[0].toInt() == 1 || item[0].toInt() == 2)) {
+                val step = item[0].toInt()
+                wasteStates = (1 until item.size step step).map { item[it].toInt() and 0xFF }
             } else if (type == 0x36 && item.size >= 16) {
                 // [0:4] normal paper, [4:8] page, [8:12] colour, [12:16] mono; -1 = not counted.
                 color = leCounter(item, 8)
                 mono = leCounter(item, 12)
             }
         }
-        return EpsonStatus(colorPages = color, monochromePages = mono, inks = inks, raw = diag.toByteArray())
+        return EpsonStatus(
+            colorPages = color, monochromePages = mono, inks = inks, raw = diag.toByteArray(),
+            wasteStates = wasteStates, wasteOverflow = wasteOverflow,
+        )
+    }
+
+    // ---- Epson waste ink pads (read-only) ----------------------------------------------------
+    // The ST2 block gives a coarse state; the exact percentage sits in the EEPROM, which older
+    // firmware lets us *read* with a per-model key. Recent firmware answers ":NA;". Nothing writes.
+    private const val EPSON_CTRL_OID = "1.3.6.1.4.1.1248.1.2.2.44.1.1.2.1"
+    private val EE_REPLY = Regex("EE:([0-9A-Fa-f]{4})([0-9A-Fa-f]{2})")
+
+    /** Read profile for a model string such as "EPSON ET-2810 Series" (longest matching name wins). */
+    fun epsonWasteProfile(makeAndModel: String?): EpsonWasteProfile? {
+        if (makeAndModel.isNullOrBlank()) return null
+        val text = makeAndModel.uppercase()
+        var best: EpsonWasteProfile? = null
+        var bestLen = 0
+        for (profile in EpsonWasteModels.MODELS.values) {
+            for (candidate in listOf(profile.name) + profile.aliases) {
+                val c = candidate.uppercase()
+                if (c.length > bestLen && Regex("(?<![A-Z0-9])" + Regex.escape(c) + "(?![A-Z0-9])").containsMatchIn(text)) {
+                    best = profile
+                    bestLen = c.length
+                }
+            }
+        }
+        return best
+    }
+
+    fun epsonEepromReadOid(address: Int, key0: Int, key1: Int): String {
+        val payload = listOf(key0, key1, 0x41, 0xBE, 0xA0, address and 0xFF, address shr 8)
+        val cmd = listOf(0x7C, 0x7C, payload.size, 0) + payload
+        return EPSON_CTRL_OID + "." + cmd.joinToString(".")
+    }
+
+    /** One EEPROM byte from an "||" reply, null if unusable; throws when the firmware refuses access. */
+    fun parseEpsonEepromReply(payload: ByteArray, address: Int): Int? {
+        val text = String(payload, Charsets.ISO_8859_1)
+        val m = EE_REPLY.find(text)
+        if (m != null) {
+            return if (m.groupValues[1].toInt(16) == address) m.groupValues[2].toInt(16) else null
+        }
+        if (text.contains(":NA;")) throw EpsonEepromLockedException()
+        return null
+    }
+
+    fun epsonWastePercentages(profile: EpsonWasteProfile, readByte: (Int) -> Int?): List<WasteInkCounter>? =
+        profile.counters.map { counter ->
+            var value = 0L
+            counter.addresses.withIndex().forEach { (i, a) ->
+                val b = readByte(a) ?: return null
+                value = value or (b.toLong() shl (8 * i))
+            }
+            WasteInkCounter(counter.name, Math.round(value / counter.divider * 10.0) / 10.0)
+        }
+
+    /** Combines the ST2 state and the EEPROM percentages; null when the printer reports nothing. */
+    fun summarizeWaste(st2: EpsonStatus?, counters: List<WasteInkCounter>?, eepromLocked: Boolean = false): WasteInkStatus? {
+        val states = st2?.wasteStates.orEmpty()
+        val overflow = st2?.wasteOverflow == true
+        if (states.isEmpty() && counters.isNullOrEmpty() && !overflow) return null
+        val percent = counters?.maxOfOrNull { it.percent }
+        val state = when {
+            overflow || 2 in states || (percent != null && percent >= 100) -> WasteState.FULL
+            1 in states || (percent != null && percent >= 90) -> WasteState.NEAR_FULL
+            percent != null && percent >= 75 -> WasteState.ATTENTION
+            else -> WasteState.OK
+        }
+        return WasteInkStatus(state, percent, counters.orEmpty(), fromEeprom = !counters.isNullOrEmpty(), eepromLocked = eepromLocked)
+    }
+
+    /** Reads the waste counters in percent: (counters or null, eepromLocked). */
+    fun queryEpsonWaste(
+        host: String,
+        profile: EpsonWasteProfile,
+        port: Int = 161,
+        community: String = "public",
+        timeoutMs: Int = 1500,
+    ): Pair<List<WasteInkCounter>?, Boolean> {
+        if (host.isBlank()) return null to false
+        return try {
+            val address = InetAddress.getByName(host)
+            DatagramSocket().use { socket ->
+                socket.soTimeout = timeoutMs
+                val cache = HashMap<Int, Int?>()
+                val read: (Int) -> Int? = { a ->
+                    cache.getOrPut(a) {
+                        val pkt = buildSnmpV1Request(SNMP_GET_REQUEST, epsonEepromReadOid(a, profile.readKey0, profile.readKey1), community, 0x4545 + a)
+                        socket.send(DatagramPacket(pkt, pkt.size, address, port))
+                        val rx = ByteArray(2048)
+                        val rxPkt = DatagramPacket(rx, rx.size)
+                        socket.receive(rxPkt)
+                        parseEpsonEepromReply(extractOctets(rx.copyOf(rxPkt.length)), a)
+                    }
+                }
+                epsonWastePercentages(profile, read) to false
+            }
+        } catch (_: EpsonEepromLockedException) {
+            null to true
+        } catch (_: Exception) {
+            null to false
+        }
     }
 
     fun queryEpsonStatus(host: String, port: Int = 161, community: String = "public", timeoutMs: Int = 1500): EpsonStatus? {

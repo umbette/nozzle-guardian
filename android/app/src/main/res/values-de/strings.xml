@@ -263,4 +263,12 @@
     <string name="home_summary_never">Noch keine Spülung. Du wirst erinnert, wenn ein Drucker zu lange ungenutzt ist.</string>
     <string name="detail_report_compat">Melden, wie es mit diesem Drucker funktioniert</string>
     <string name="detail_report_compat_hint">Öffnet ein vorausgefülltes GitHub-Formular nur mit Modell und unterstützten Formaten (keine IP-Adresse).</string>
+    <string name="waste_card_title">Resttintenpads</string>
+    <string name="waste_state_ok">OK</string>
+    <string name="waste_state_attention">Im Auge behalten</string>
+    <string name="waste_state_near_full">Fast voll</string>
+    <string name="waste_state_full">Voll</string>
+    <string name="waste_percent">Füllstand: %1$s %%</string>
+    <string name="waste_no_percent">Dieser Drucker meldet nur, ob die Pads in Ordnung, fast voll oder voll sind: Die Firmware gibt den genauen Prozentwert nicht heraus.</string>
+    <string name="waste_advice">Sind die Pads voll, stoppt der Drucker. Du kannst sie ersetzen oder reinigen (Kits kosten wenige Euro) oder einen externen Resttintenbehälter anschließen.</string>
 </resources>

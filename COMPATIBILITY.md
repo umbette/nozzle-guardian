@@ -51,6 +51,19 @@ only reports a total, the app falls back to it.
 compatibility** button attaches the raw counter and ink blocks (no IP address, no serial number) so it can be
 checked.
 
+## Waste ink pads (Epson)
+
+Every inkjet sends cleaning ink to absorbent pads and keeps a counter of it. When the counter reaches its limit the printer stops with a "parts inside your printer are at the end of their service life" error, even if the pads could simply be replaced. Nozzle Guardian shows where the pads stand so you can plan the replacement yourself. It only **reads**: nothing is written to the printer.
+
+| Source | What you get | Models |
+|---|---|---|
+| Status block (ST2 field 0x37, error 0x10) | OK / nearly full / full | Epson inkjets that answer the ST2 status query (ET-2810 verified) |
+| EEPROM, read-only | Exact percentage per counter | Models whose firmware still allows network reads (41 profiles, 113 model names) |
+
+Recent firmware (ET-2800/2810/2814, ET-285x, L3250, ...) refuses EEPROM reads over the network (`:NA;`): for those the app shows the printer's own state and says that the percentage is not exposed. The home server daemon sends an alert when the state gets worse, and pauses automatic purges when the pads are full.
+
+The read keys, counter addresses and dividers come from [epson_print_conf](https://github.com/Ircama/epson_print_conf) (Copyright (c) 2024-2025 Ircama, EUPL-1.2), redistributed under AGPL-3.0 through the EUPL-1.2 compatibility clause. Only the read-only subset is kept; `scripts/gen_epson_waste_models.py` regenerates it.
+
 ## Tested models
 
 Status legend: ✅ **Verified** = tested on real hardware by the maintainer or a confirmed report ·

@@ -263,4 +263,12 @@
     <string name="home_summary_never">Aucune purge pour l\'instant. Vous recevrez un rappel quand une imprimante reste inactive trop longtemps.</string>
     <string name="detail_report_compat">Signaler le fonctionnement avec cette imprimante</string>
     <string name="detail_report_compat_hint">Ouvre un formulaire GitHub prérempli avec uniquement le modèle et les formats pris en charge (aucune adresse IP).</string>
+    <string name="waste_card_title">Tampons d\'encre usagée</string>
+    <string name="waste_state_ok">OK</string>
+    <string name="waste_state_attention">À surveiller</string>
+    <string name="waste_state_near_full">Presque pleins</string>
+    <string name="waste_state_full">Pleins</string>
+    <string name="waste_percent">Remplissage : %1$s %%</string>
+    <string name="waste_no_percent">Cette imprimante indique seulement si les tampons sont corrects, presque pleins ou pleins : son firmware n\'expose pas le pourcentage exact.</string>
+    <string name="waste_advice">Quand les tampons sont pleins, l\'imprimante se bloque. Vous pouvez les remplacer ou les nettoyer (les kits coûtent quelques euros) ou installer un réservoir externe d\'encre usagée.</string>
 </resources>

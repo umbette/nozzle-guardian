@@ -13,6 +13,7 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import com.umbette.nozzleguardian.engine.DiscoveredPrinter
+import com.umbette.nozzleguardian.engine.EpsonStatus
 import com.umbette.nozzleguardian.engine.EwsParser
 import com.umbette.nozzleguardian.engine.GuardianState
 import com.umbette.nozzleguardian.engine.HeadTechnology
@@ -30,6 +31,8 @@ import com.umbette.nozzleguardian.engine.PurgeOutcome
 import com.umbette.nozzleguardian.engine.PwgRasterEncoder
 import com.umbette.nozzleguardian.engine.RasterSurface
 import com.umbette.nozzleguardian.engine.SnmpCodec
+import com.umbette.nozzleguardian.engine.WasteInkCounter
+import com.umbette.nozzleguardian.engine.WasteInkStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -82,6 +85,11 @@ private class TofuLanTrustManager(
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
+
+/** EEPROM waste reads per host: re-read at most every 30 min, never again once the firmware refuses. */
+private class WasteCacheEntry(val atMs: Long, val counters: List<WasteInkCounter>?, val locked: Boolean)
+private val wasteCache = ConcurrentHashMap<String, WasteCacheEntry>()
+private const val WASTE_REFRESH_MS = 30 * 60 * 1000L
 
 class LanPrinterClient(private val context: Context, private val stateStore: StateStore) {
     private fun isLocalLanHost(host: String): Boolean = runCatching {
@@ -298,8 +306,12 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
             // private status block that neither IPP nor its web page exposes.
             val isEpson = IppCodec.detectBrand(model + " " + (ews?.makeAndModel ?: "")) == "epson"
             var vendorDiag: String? = null
-            if (isEpson && (mono == null || markers.none { it.hasReliableInkLevel })) {
-                SnmpCodec.queryEpsonStatus(host.trim())?.let { epson ->
+            var wasteInk: WasteInkStatus? = null
+            // The same block carries the waste ink pad state, so it is read on every Epson refresh.
+            if (isEpson) {
+                val epsonSt2 = SnmpCodec.queryEpsonStatus(host.trim())
+                wasteInk = readEpsonWaste(host.trim(), model + " " + (ews?.makeAndModel ?: ""), epsonSt2)
+                epsonSt2?.let { epson ->
                     vendorDiag = "epson-st2=" + SnmpCodec.hex(epson.raw)
                     if (mono == null) mono = epson.monochromePages
                     if (color == null) color = epson.colorPages
@@ -353,8 +365,30 @@ class LanPrinterClient(private val context: Context, private val stateStore: Sta
                 tankCount = effectiveTanks,
                 inkProfile = effectiveProfile,
                 vendorDiagnostics = vendorDiag,
+                wasteInk = wasteInk,
             )
         }
+
+    /** ST2 waste state, plus the EEPROM percentage on models whose firmware allows reading it. */
+    private fun readEpsonWaste(host: String, model: String, st2: EpsonStatus?): WasteInkStatus? {
+        val profile = SnmpCodec.epsonWasteProfile(model)
+        var counters: List<WasteInkCounter>? = null
+        var locked = false
+        if (profile != null) {
+            val cached = wasteCache[host]
+            if (cached != null && (cached.locked || System.currentTimeMillis() - cached.atMs < WASTE_REFRESH_MS)) {
+                counters = cached.counters
+                locked = cached.locked
+            } else {
+                val (read, refused) = SnmpCodec.queryEpsonWaste(host, profile)
+                counters = read
+                locked = refused
+                if (read != null || refused) wasteCache[host] = WasteCacheEntry(System.currentTimeMillis(), read, refused)
+            }
+        }
+        return SnmpCodec.summarizeWaste(st2, counters, locked)
+    }
+
 
     private fun encodeSurfaceForFormat(
         surface: RasterSurface,

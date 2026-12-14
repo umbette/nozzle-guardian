@@ -136,8 +136,16 @@
   vanno ri-aggiunte con "Trova stampanti".
 - Prima di attivare il Pro a pagamento: consulenza con un gestor (residenza in Spagna, lavoro dipendente,
   RETA/036, stato DSA).
+- Tamponi d'inchiostro Epson (sola lettura): stato OK / quasi pieni / pieni dal blocco ST2 su tutte le
+  Epson; percentuale esatta dove il firmware permette di leggere la EEPROM (tabella da epson_print_conf,
+  EUPL-1.2). La ET-2810 rifiuta la lettura EEPROM via rete (`:NA;`): mostra solo lo stato. Il daemon
+  avvisa quando lo stato peggiora e sospende gli spurghi automatici a tamponi pieni.
 
 ### Aperto
+- v1.7 "Manutenzione tamponi": guida alla sostituzione, serbatoio esterno, azzeramento dopo la
+  sostituzione (solo modelli verificati, backup e rilettura). Sulla ET-2810 la EEPROM via rete e' bloccata:
+  valutare il comando `rw` (azzeramento temporaneo, serve solo il numero di serie) o il collegamento USB.
+- Link di affiliazione a kit tamponi e inchiostro: dopo l'approvazione Play e il parere del gestor.
 - Raccogliere segnalazioni reali per Canon, HP e Brother (oggi solo Epson verificata).
 - Test su telefono fisico (fotocamera/scanner ottico non verificabile in emulatore) e acquisto reale.
 - Dividere `NozzleGuardianViewModel.kt` (bassa priorità).

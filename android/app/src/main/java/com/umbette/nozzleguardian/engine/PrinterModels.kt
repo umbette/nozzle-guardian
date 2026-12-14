@@ -94,6 +94,8 @@ data class PrinterStatus(
     val inkProfile: String = "cmyk",
     /** Raw vendor status blocks (hex), only for compatibility reports. */
     val vendorDiagnostics: String? = null,
+    /** Epson waste ink pads; null when the printer does not report them. */
+    val wasteInk: WasteInkStatus? = null,
 ) {
     val isMediaEmpty: Boolean
         get() = stateReasons.any { it.contains("media-empty", ignoreCase = true) }
@@ -339,3 +341,16 @@ data class MultiPrinterWorkspace(
     val activePrinter: PrinterProfile?
         get() = printers.firstOrNull { it.id == activePrinterId } ?: printers.firstOrNull()
 }
+
+enum class WasteState { OK, ATTENTION, NEAR_FULL, FULL }
+
+data class WasteInkCounter(val name: String, val percent: Double)
+
+/** Waste ink pad report: [percent] only when the EEPROM could be read, otherwise the printer's own state. */
+data class WasteInkStatus(
+    val state: WasteState,
+    val percent: Double?,
+    val counters: List<WasteInkCounter> = emptyList(),
+    val fromEeprom: Boolean = false,
+    val eepromLocked: Boolean = false,
+)

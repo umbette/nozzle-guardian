@@ -411,6 +411,34 @@ class NozzleGuardianDaemon:
             if now != prev:
                 self.record_event("counters", total_pages=now[0], mono_pages=now[1], color_pages=now[2])
 
+    _WASTE_RANK = {"ok": 0, "attention": 1, "near_full": 2, "full": 3}
+
+    async def _check_waste_ink(self, state: Dict[str, Any], status: PrinterStatus) -> None:
+        """Alerts once each time the waste ink pads move to a worse state."""
+        waste = status.waste_ink
+        if not waste or waste.get("state") not in self._WASTE_RANK:
+            return
+        current = waste["state"]
+        previous = state.get("last_waste_state")
+        state["last_waste_state"] = current
+        state["last_waste_percent"] = waste.get("percent")
+        if previous is not None and self._WASTE_RANK[current] <= self._WASTE_RANK.get(previous, 0):
+            return
+        if current == "ok":
+            return
+        label = status.make_and_model or self.printer_client.host
+        pct = f" ({waste['percent']:.0f}%)" if waste.get("percent") is not None else ""
+        messages = {
+            "attention": f"{label}: tamponi d'inchiostro di scarto al{pct or ' 75%'}. Valuta la sostituzione o un serbatoio di scarico esterno.",
+            "near_full": f"{label}: tamponi d'inchiostro quasi pieni{pct}. Quando si riempiono la stampante si blocca: pianifica la sostituzione.",
+            "full": f"{label}: tamponi d'inchiostro pieni{pct}. La stampante si è fermata; gli spurghi automatici sono sospesi.",
+        }
+        await self._emit_alert(
+            title="Nozzle Guardian: Tamponi d'inchiostro",
+            message=messages[current],
+            event_type="waste-ink",
+        )
+
     async def evaluate_channels(self) -> Dict[str, Any]:
         """Polls printer status, tracks Mono vs Color dormancy, and runs opt-in purges safely."""
         if not self.printer_client.host:
@@ -436,6 +464,12 @@ class NozzleGuardianDaemon:
                 event_type="media-empty",
             )
             return {"checked": True, "printer_kind": status.printer_kind, "skipped_reason": "media_empty", "actions": []}
+
+        await self._check_waste_ink(state, status)
+        if (status.waste_ink or {}).get("state") == "full":
+            logger.warning("Waste ink pads full: the printer has stopped, skipping automatic purges.")
+            self.save_state(state)
+            return {"checked": True, "printer_kind": status.printer_kind, "skipped_reason": "waste_ink_full", "actions": []}
 
         now = datetime.now(timezone.utc)
         _, mono_dormant, color_dormant, total_dormant, mono_supported, color_supported, total_only_supported = (

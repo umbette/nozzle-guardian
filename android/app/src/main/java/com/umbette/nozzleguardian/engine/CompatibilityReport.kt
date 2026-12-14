@@ -33,6 +33,12 @@ object CompatibilityReport {
                 if (status.reliableInkMarkers.isNotEmpty()) {
                     appendLine("Ink: " + status.reliableInkMarkers.joinToString(", ") { "${it.name} ${it.level}%" })
                 }
+                status.wasteInk?.let { w ->
+                    appendLine(
+                        "Waste ink pads: ${w.state}" + (w.percent?.let { " ($it%)" } ?: "") +
+                            if (w.eepromLocked) " - EEPROM locked" else "",
+                    )
+                }
                 status.vendorDiagnostics?.let { appendLine("Vendor status (raw): $it") }
             } else {
                 appendLine("Printer was offline when the report was opened.")
