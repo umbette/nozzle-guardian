@@ -162,7 +162,11 @@
   scelta. Nessun permesso di posizione, nessun dato in uscita: la scheda Sicurezza dei dati non cambia.
 - Storico controllo ugelli (Pro): ogni scansione riuscita salvata per stampante (max 60), grafico della salute
   (scala 50–100%), ultimo esito e tendenza.
-- Da caricare nel closed test dopo l'approvazione della 1.6.9, insieme alla scheda aggiornata.
+
+### v1.7.1 (2026-12-24) — Avviso SDK di Play
+- `androidx.fragment:fragment-ktx` 1.8.9 esplicito: Billing 8.0.0 portava fragment 1.1.0, segnalato da Play
+  Console come obsoleto sulla 1.6.9. Prima release caricata nel closed test dopo l'approvazione della 1.6.9
+  (approvata e pubblicata il 2026-12-14 alle 20:08; al 2026-12-24 nessun tester iscritto).
 
 ### Aperto
 - Daemon/HA: stessa soglia adattiva usando un sensore di umidità di Home Assistant.

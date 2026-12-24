@@ -4,8 +4,8 @@ title: "Nozzle Guardian: Pure-Python Driverless Anti-Clogging Engine & Autonomou
 authors:
   - family-names: "Umberto"
     alias: "umbette"
-version: "1.7.0"
-date-released: 2026-12-14
+version: "1.7.1"
+date-released: 2026-12-24
 url: "https://github.com/umbette/nozzle-guardian"
 license: "AGPL-3.0-only"
 keywords:
